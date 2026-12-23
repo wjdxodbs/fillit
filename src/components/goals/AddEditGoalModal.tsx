@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../stores/themeStore";
 import { SimpleCalendar } from "./SimpleCalendar";
 import { formatDate } from "../../utils/dateUtils";
@@ -42,11 +42,11 @@ interface Props {
   onSelectDate: (dateStr: string) => void;
 }
 
-const createStyles = (theme: Theme) =>
+const createStyles = (theme: Theme, isDark: boolean) =>
   StyleSheet.create({
     modalOverlay: {
       flex: 1,
-      backgroundColor: "rgba(0,0,0,0.6)",
+      backgroundColor: "rgba(0,0,0,0.75)",
       justifyContent: "center",
       alignItems: "center",
       padding: 24,
@@ -54,96 +54,123 @@ const createStyles = (theme: Theme) =>
     modal: {
       width: "100%",
       maxWidth: 340,
-      backgroundColor: theme.surface,
-      borderRadius: 16,
+      backgroundColor: theme.gardenCardBg,
+      borderRadius: 22,
       borderCurve: "continuous",
-      padding: 24,
+      padding: 22,
+      borderWidth: 1,
+      borderColor: theme.gardenCardBorder,
+      boxShadow: isDark
+        ? "0 20px 60px rgba(0,0,0,0.6)"
+        : "0 20px 60px rgba(31,41,34,0.2)",
     },
-    modalTitle: {
-      fontSize: 16,
+    headerRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 9,
+      marginBottom: 12,
+    },
+    headerDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: theme.grassFilled,
+      boxShadow: `0 0 10px ${theme.grassFilled}`,
+    },
+    headerTitle: {
+      fontSize: 20,
       fontWeight: "700",
       color: theme.text,
-      textAlign: "center",
-      marginBottom: 16,
+      letterSpacing: -0.3,
     },
     input: {
       backgroundColor: "transparent",
-      paddingVertical: 14,
-      paddingHorizontal: 0,
+      paddingVertical: 12,
+      paddingHorizontal: 2,
       fontSize: 16,
       color: theme.text,
-      marginBottom: 12,
       borderBottomWidth: 1,
       borderBottomColor: theme.border,
+    },
+    inputFocused: {
+      borderBottomColor: theme.grassFilled,
     },
     dateRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 4,
-      marginBottom: 12,
+      gap: 10,
+      paddingVertical: 12,
+      paddingHorizontal: 2,
       borderBottomWidth: 1,
       borderBottomColor: theme.border,
-      paddingBottom: 14,
-    },
-    dateArrowWrap: {
-      width: 20,
-      flexShrink: 0,
-      justifyContent: "center",
-      alignItems: "center",
     },
     dateButton: {
-      backgroundColor: "transparent",
-      paddingVertical: 4,
-      paddingHorizontal: 8,
-      justifyContent: "center",
-      borderRadius: 8,
-      borderCurve: "continuous",
-    },
-    dateButtonFocused: {
-      backgroundColor: theme.background,
-      borderRadius: 8,
-      borderCurve: "continuous",
-    },
-    dateButtonHalf: {
       flex: 1,
+      paddingVertical: 2,
+      backgroundColor: "transparent",
     },
     dateButtonText: {
       fontSize: 16,
       color: theme.text,
+      fontWeight: "500",
     },
     dateButtonPlaceholder: {
       color: theme.textSecondary,
+      fontWeight: "400",
+    },
+    dateButtonActive: {
+      color: theme.grassFilled,
+      fontWeight: "700",
+    },
+    dateArrow: {
+      fontSize: 13,
+      color: theme.textSecondary,
+      opacity: 0.5,
     },
     datePickerContainer: {
-      marginBottom: 12,
+      marginTop: 16,
+      marginBottom: 4,
     },
     modalActions: {
       flexDirection: "row",
-      gap: 12,
-      marginTop: 8,
+      gap: 10,
+      marginTop: 16,
     },
     modalBtn: {
       flex: 1,
-      paddingVertical: 12,
-      borderRadius: 8,
+      paddingVertical: 13,
+      borderRadius: 14,
       borderCurve: "continuous",
       alignItems: "center",
+      justifyContent: "center",
     },
     cancelBtn: {
-      backgroundColor: theme.backgroundSecondary,
+      backgroundColor: isDark ? "rgba(255,255,255,0.04)" : "#F4F8F3",
     },
     cancelBtnText: {
-      color: theme.textSecondary,
+      color: theme.heroMutedText,
+      fontSize: 14,
+      fontWeight: "600",
     },
-    saveBtn: {
-      backgroundColor: theme.grassFilled,
+    saveBtnWrap: {
+      flex: 1,
+      borderRadius: 14,
+      borderCurve: "continuous",
+      overflow: "hidden",
+      boxShadow: "0 4px 14px rgba(0, 196, 154, 0.3)",
     },
     saveBtnDisabled: {
       opacity: 0.4,
     },
+    saveBtnGradient: {
+      paddingVertical: 13,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     saveBtnText: {
       color: "#fff",
-      fontWeight: "600",
+      fontWeight: "700",
+      fontSize: 14,
     },
   });
 
@@ -172,8 +199,8 @@ export function AddEditGoalModal({
   openTargetPicker,
   onSelectDate,
 }: Props) {
-  const { theme } = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const { theme, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(theme, isDark), [theme, isDark]);
 
   return (
     <Modal
@@ -190,9 +217,14 @@ export function AddEditGoalModal({
       >
         <Pressable style={StyleSheet.absoluteFill} onPress={closeModal} />
         <Pressable style={styles.modal} onPress={(e) => e.stopPropagation()}>
-          <Text style={styles.modalTitle}>{editingId ? "목표 수정" : "목표 추가"}</Text>
+          <View style={styles.headerRow}>
+            <View style={styles.headerDot} />
+            <Text style={styles.headerTitle}>
+              {editingId ? "목표 수정" : "새 목표"}
+            </Text>
+          </View>
           <TextInput
-            style={styles.input}
+            style={[styles.input, title.length > 0 && styles.inputFocused]}
             placeholder="제목"
             placeholderTextColor={theme.textSecondary}
             value={title}
@@ -200,30 +232,26 @@ export function AddEditGoalModal({
             maxLength={30}
           />
           <View style={styles.dateRow}>
-            <Pressable
-              style={[
-                styles.dateButton,
-                styles.dateButtonHalf,
-                showDatePicker === "base" && styles.dateButtonFocused,
-              ]}
-              onPress={openBasePicker}
-            >
-              <Text style={[styles.dateButtonText, !baseDate && styles.dateButtonPlaceholder]}>
+            <Pressable style={styles.dateButton} onPress={openBasePicker}>
+              <Text
+                style={[
+                  styles.dateButtonText,
+                  !baseDate && styles.dateButtonPlaceholder,
+                  showDatePicker === "base" && styles.dateButtonActive,
+                ]}
+              >
                 {baseDate ? formatDate(baseDate) : "기준 날짜"}
               </Text>
             </Pressable>
-            <View style={styles.dateArrowWrap}>
-              <Ionicons name="arrow-forward" size={16} color={theme.textSecondary} />
-            </View>
-            <Pressable
-              style={[
-                styles.dateButton,
-                styles.dateButtonHalf,
-                showDatePicker === "target" && styles.dateButtonFocused,
-              ]}
-              onPress={openTargetPicker}
-            >
-              <Text style={[styles.dateButtonText, !targetDate && styles.dateButtonPlaceholder]}>
+            <Text style={styles.dateArrow}>→</Text>
+            <Pressable style={styles.dateButton} onPress={openTargetPicker}>
+              <Text
+                style={[
+                  styles.dateButtonText,
+                  !targetDate && styles.dateButtonPlaceholder,
+                  showDatePicker === "target" && styles.dateButtonActive,
+                ]}
+              >
                 {targetDate ? formatDate(targetDate) : "목표 날짜"}
               </Text>
             </Pressable>
@@ -245,23 +273,33 @@ export function AddEditGoalModal({
             </View>
           )}
           <View style={styles.modalActions}>
-            <TouchableOpacity style={[styles.modalBtn, styles.cancelBtn]} onPress={closeModal}>
+            <TouchableOpacity
+              style={[styles.modalBtn, styles.cancelBtn]}
+              onPress={closeModal}
+            >
               <Text style={styles.cancelBtnText}>취소</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
-                styles.modalBtn,
-                styles.saveBtn,
+                styles.saveBtnWrap,
                 (!canSave || isSaving) && styles.saveBtnDisabled,
               ]}
               onPress={save}
               disabled={!canSave || isSaving}
+              activeOpacity={0.85}
             >
-              {isSaving ? (
-                <ActivityIndicator size="small" color="#fff" />
-              ) : (
-                <Text style={styles.saveBtnText}>저장</Text>
-              )}
+              <LinearGradient
+                colors={["#00C49A", "#5BC27F"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.saveBtnGradient}
+              >
+                {isSaving ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Text style={styles.saveBtnText}>저장</Text>
+                )}
+              </LinearGradient>
             </TouchableOpacity>
           </View>
         </Pressable>

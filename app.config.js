@@ -41,12 +41,17 @@ module.exports = {
       predictiveBackGestureEnabled: false,
       package: "com.wjdxodbs.fillit",
     },
-    web: {
-      favicon: "./assets/favicon.png",
+    // 시스템이 3버튼 자리에 덮는 반투명 막을 끈다. 땅의 흙색이 버튼 자리까지 이어져야 한다
+    androidNavigationBar: {
+      enforceContrast: false,
     },
     plugins: [
-      "@react-native-community/datetimepicker",
       ["react-native-android-widget", widgetConfig],
+      [
+        "expo-notifications",
+        // Android는 아이콘의 투명도만 쓴다. 배경이 투명한 흰색 그림이어야 한다
+        { icon: "./assets/notification-icon.png", color: "#00C49A" },
+      ],
       "./plugins/withFillitNative.js",
     ],
     extra: {

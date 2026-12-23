@@ -1,27 +1,21 @@
 import React from "react";
-import { View, TouchableOpacity } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
-import type { LinkingOptions, NavigatorScreenParams } from "@react-navigation/native";
+import type {
+  LinkingOptions,
+  NavigatorScreenParams,
+} from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import type { DatesStackParamList } from "./DatesStackScreen";
 import { DatesStackScreen } from "./DatesStackScreen";
 import { HomeScreen } from "../screens/HomeScreen";
-import { useTheme } from "../stores/themeStore";
+import { GroundTabBar } from "./GroundTabBar";
 
-export type RootTabParamList = {
+type RootTabParamList = {
   Home: undefined;
   Dates: NavigatorScreenParams<DatesStackParamList>;
 };
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
-
-const TAB_BAR_STYLE = {
-  backgroundColor: "transparent",
-  borderTopWidth: 0,
-  height: 64,
-  paddingBottom: 0,
-} as const;
 
 export const linking: LinkingOptions<RootTabParamList> = {
   prefixes: ["fillit://"],
@@ -47,79 +41,22 @@ export const linking: LinkingOptions<RootTabParamList> = {
 };
 
 export function RootTabNavigator() {
-  const { theme } = useTheme();
-
   return (
     <Tab.Navigator
+      tabBar={(props) => <GroundTabBar {...props} />}
       screenOptions={{
         headerShown: false,
-        tabBarStyle: TAB_BAR_STYLE,
-        tabBarItemStyle: {
-          justifyContent: "center",
-          paddingVertical: 0,
-        },
-        tabBarBackground: () => (
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: theme.surface,
-              borderTopLeftRadius: 20,
-              borderTopRightRadius: 20,
-              boxShadow: "0 -2px 8px rgba(0, 0, 0, 0.15)",
-            }}
-          />
-        ),
-        tabBarActiveTintColor: theme.tabActive,
-        tabBarInactiveTintColor: theme.tabInactive,
-        tabBarButton: (props) => (
-          <TouchableOpacity
-            activeOpacity={0.65}
-            onPress={props.onPress}
-            onLongPress={props.onLongPress ?? undefined}
-            delayLongPress={props.delayLongPress ?? undefined}
-            style={[
-              props.style,
-              { borderRadius: 12, borderCurve: "continuous", justifyContent: "center", alignItems: "center" },
-            ]}
-            accessibilityRole={props.accessibilityRole}
-            accessibilityLabel={props.accessibilityLabel}
-            accessibilityState={props.accessibilityState}
-          >
-            {props.children}
-          </TouchableOpacity>
-        ),
       }}
     >
-      <Tab.Screen
-        name="Home"
-        component={HomeScreen}
-        options={{
-          tabBarLabel: "홈",
-          tabBarIcon: ({ focused, color, size }) => (
-            <Ionicons
-              name={focused ? "home" : "home-outline"}
-              size={size}
-              color={color}
-            />
-          ),
-        }}
-      />
+      <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen
         name="Dates"
         component={DatesStackScreen}
         options={({ route }) => ({
-          tabBarLabel: "목표일 설정",
-          tabBarIcon: ({ focused, color, size }) => (
-            <Ionicons
-              name={focused ? "calendar" : "calendar-outline"}
-              size={size}
-              color={color}
-            />
-          ),
           tabBarStyle:
             getFocusedRouteNameFromRoute(route) === "DateDetail"
               ? { display: "none" }
-              : TAB_BAR_STYLE,
+              : undefined,
         })}
       />
     </Tab.Navigator>

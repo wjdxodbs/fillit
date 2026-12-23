@@ -1,7 +1,7 @@
 import React from "react";
 import { View, type ViewStyle } from "react-native";
 
-export type CellState = "empty" | "filled" | "today" | "highlight";
+export type CellState = "empty" | "filled" | "today";
 
 interface DayCellProps {
   style: ViewStyle;

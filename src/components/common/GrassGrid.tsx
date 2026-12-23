@@ -10,17 +10,34 @@ interface GrassGridProps {
   cellSize: number;
 }
 
-export const GrassGrid = React.memo(function GrassGrid({ rows, cellSize }: GrassGridProps) {
-  const { theme } = useTheme();
+export const GrassGrid = React.memo(function GrassGrid({
+  rows,
+  cellSize,
+}: GrassGridProps) {
+  const { theme, isDark } = useTheme();
   const cellStyles = useMemo(() => {
-    const base = { width: cellSize, height: cellSize, borderRadius: cellSize * 0.25 };
-    return {
-      empty:     { ...base, backgroundColor: theme.grassEmpty },
-      filled:    { ...base, backgroundColor: theme.grassFilled },
-      today:     { ...base, backgroundColor: theme.grassTodayCell },
-      highlight: { ...base, backgroundColor: theme.grassHighlight },
+    const base = {
+      width: cellSize,
+      height: cellSize,
+      borderRadius: cellSize * 0.25,
     };
-  }, [cellSize, theme]);
+    const todayShadow = isDark
+      ? [
+          `0 0 0 1.5px ${theme.gardenCardBg}`,
+          `0 0 0 2.5px #ffffff`,
+          `0 0 8px rgba(0,196,154,0.7)`,
+        ].join(", ")
+      : [`0 0 0 1.5px ${theme.gardenCardBg}`, `0 0 0 2.5px #00C49A`].join(", ");
+    return {
+      empty: { ...base, backgroundColor: theme.grassEmpty },
+      filled: { ...base, backgroundColor: theme.grassFilled },
+      today: {
+        ...base,
+        backgroundColor: theme.grassFilled,
+        boxShadow: todayShadow,
+      },
+    };
+  }, [cellSize, theme, isDark]);
 
   return (
     <View>

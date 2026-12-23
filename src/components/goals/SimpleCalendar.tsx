@@ -26,7 +26,7 @@ interface SimpleCalendarProps {
   year: number;
   month: number;
   minimumDate: Date;
-  maximumDate?: Date;
+  maximumDate: Date;
   selectedDate: string;
   onSelectDate: (dateStr: string) => void;
   onPrevMonth: () => void;
@@ -73,7 +73,11 @@ const createStyles = (theme: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    weekdayText: { fontSize: 12, color: theme.textSecondary, fontWeight: "600" },
+    weekdayText: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      fontWeight: "600",
+    },
     dayCell: {
       flex: 1,
       minWidth: MIN_DAY_CELL_WIDTH,
@@ -85,7 +89,8 @@ const createStyles = (theme: Theme) =>
     dayCellInner: {
       width: MIN_DAY_CELL_WIDTH,
       height: MIN_DAY_CELL_WIDTH,
-      borderRadius: MIN_DAY_CELL_WIDTH / 2,
+      borderRadius: MIN_DAY_CELL_WIDTH,
+      overflow: "hidden",
       alignItems: "center",
       justifyContent: "center",
     },
@@ -120,20 +125,32 @@ export const SimpleCalendar = React.memo(function SimpleCalendar({
     month,
     minimumDate,
     maximumDate,
-    selectedDate
+    selectedDate,
   );
 
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={onPrevMonth} disabled={!canGoPrev} style={styles.navBtn}>
-          <Text style={[styles.navText, !canGoPrev && styles.navDisabled]}>‹</Text>
+        <TouchableOpacity
+          onPress={onPrevMonth}
+          disabled={!canGoPrev}
+          style={styles.navBtn}
+        >
+          <Text style={[styles.navText, !canGoPrev && styles.navDisabled]}>
+            ‹
+          </Text>
         </TouchableOpacity>
         <Text style={styles.monthTitle}>
           {year}년 {month + 1}월
         </Text>
-        <TouchableOpacity onPress={onNextMonth} disabled={!canGoNext} style={styles.navBtn}>
-          <Text style={[styles.navText, !canGoNext && styles.navDisabled]}>›</Text>
+        <TouchableOpacity
+          onPress={onNextMonth}
+          disabled={!canGoNext}
+          style={styles.navBtn}
+        >
+          <Text style={[styles.navText, !canGoNext && styles.navDisabled]}>
+            ›
+          </Text>
         </TouchableOpacity>
       </View>
       <View style={styles.weekdayRow}>
@@ -158,7 +175,12 @@ export const SimpleCalendar = React.memo(function SimpleCalendar({
                   }}
                   disabled={!selectable}
                 >
-                  <View style={[styles.dayCellInner, selected && styles.dayCellInnerSelected]}>
+                  <View
+                    style={[
+                      styles.dayCellInner,
+                      selected && styles.dayCellInnerSelected,
+                    ]}
+                  >
                     <Text
                       style={[
                         styles.dayText,

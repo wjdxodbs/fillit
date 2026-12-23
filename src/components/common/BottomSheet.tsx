@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { Animated, Modal, Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../stores/themeStore";
 import type { Theme } from "../../theme";
 
@@ -11,7 +12,7 @@ interface Props {
   children: React.ReactNode;
 }
 
-const createStyles = (theme: Theme) =>
+const createStyles = (theme: Theme, bottomInset: number) =>
   StyleSheet.create({
     backdrop: {
       ...StyleSheet.absoluteFillObject,
@@ -22,12 +23,16 @@ const createStyles = (theme: Theme) =>
       bottom: 0,
       left: 0,
       right: 0,
-      backgroundColor: theme.surface,
-      borderTopLeftRadius: 20,
-      borderTopRightRadius: 20,
+      backgroundColor: theme.gardenCardBg,
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
       borderCurve: "continuous",
+      borderTopWidth: 1,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      borderColor: theme.gardenCardBorder,
       paddingHorizontal: 20,
-      paddingBottom: 32,
+      paddingBottom: 32 + bottomInset,
       paddingTop: 12,
     },
     handle: {
@@ -40,9 +45,19 @@ const createStyles = (theme: Theme) =>
     },
   });
 
-export function BottomSheet({ visible, backdropOpacity, sheetTranslateY, onClose, children }: Props) {
+export function BottomSheet({
+  visible,
+  backdropOpacity,
+  sheetTranslateY,
+  onClose,
+  children,
+}: Props) {
   const { theme } = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const insets = useSafeAreaInsets();
+  const styles = useMemo(
+    () => createStyles(theme, insets.bottom),
+    [theme, insets.bottom],
+  );
 
   return (
     <Modal
@@ -55,7 +70,9 @@ export function BottomSheet({ visible, backdropOpacity, sheetTranslateY, onClose
       <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
       </Animated.View>
-      <Animated.View style={[styles.sheet, { transform: [{ translateY: sheetTranslateY }] }]}>
+      <Animated.View
+        style={[styles.sheet, { transform: [{ translateY: sheetTranslateY }] }]}
+      >
         <View style={styles.handle} />
         {children}
       </Animated.View>

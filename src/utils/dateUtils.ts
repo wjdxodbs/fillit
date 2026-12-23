@@ -36,7 +36,7 @@ export function getElapsedDays(
   baseDate: string,
   targetDate: string,
   totalDays: number,
-  todayStr: string
+  todayStr: string,
 ): number {
   if (todayStr < baseDate) return 0;
   if (todayStr > targetDate) return totalDays;
@@ -57,17 +57,12 @@ export function chunkArray<T>(arr: T[], size: number): T[][] {
   return result;
 }
 
-/** 두 Date가 같은 날(로컬 기준)인지 비교 */
-export function isSameDay(a: Date, b: Date): boolean {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  );
-}
-
 /** year, month(0-indexed), day → "YYYY-MM-DD" */
-export function formatDateComponents(year: number, month: number, day: number): string {
+export function formatDateComponents(
+  year: number,
+  month: number,
+  day: number,
+): string {
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
@@ -78,12 +73,22 @@ export function formatDateRange(baseDate: string, targetDate: string): string {
 
 /** "YYYY-MM-DD" → "YYYY년 M월 D일" */
 export function formatDate(dateStr: string): string {
-  const d = new Date(dateStr + "T12:00:00");
-  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+  const { year, month, day } = parseDateStr(dateStr);
+  return `${year}년 ${month + 1}월 ${day}일`;
 }
 
 /** "YYYY-MM-DD" → { year, month(0-indexed), day } */
-export function parseDateStr(dateStr: string): { year: number; month: number; day: number } {
+export function parseDateStr(dateStr: string): {
+  year: number;
+  month: number;
+  day: number;
+} {
   const [y, m, d] = dateStr.split("-").map(Number);
   return { year: y, month: m - 1, day: d };
+}
+
+/** "YYYY-MM-DD" → Date (로컬 자정 기준) */
+export function fromDateStr(dateStr: string): Date {
+  const { year, month, day } = parseDateStr(dateStr);
+  return new Date(year, month, day);
 }

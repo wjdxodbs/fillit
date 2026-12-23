@@ -4,143 +4,203 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Fillit** is a React Native/Expo app that displays yearly and goal-range progress as a GitHub-style grass grid. It includes an Android home screen widget with automatic midnight (KST) updates.
+**Fillit** is a React Native/Expo app that visualizes yearly and goal-range progress as a grass-grid "정원". Core identity: time progresses, the garden fills up one cell a day. Includes an Android home screen widget with automatic midnight (KST) updates.
 
 - Language: Korean (UI text and comments)
-- Platform: Android & iOS (Android widget is Android-only)
-- Does NOT work in Expo Go — requires a native Development Build or EAS APK
+- Platforms: Android & iOS (Android widget is Android-only)
+- Expo SDK 54 / React Native 0.81
+- **Expo Go compatibility**: `npx expo start` (no flags) + Expo Go works for day-to-day JS development. Native features (widget, background native code) require a Dev Build / preview APK. If Metro is started with `--dev-client`, Expo Go is blocked — drop the flag to use Expo Go.
 
 ## Commands
 
 ```bash
-npm start              # Start Expo dev server
-npm run android        # Build & run on Android simulator/device (requires native build)
-npm run ios            # Build & run on iOS simulator
-npm run build:apk      # Build APK via EAS cloud (eas build --platform android --profile preview)
+npm start              # Expo dev server (Expo Go compatible)
+npm run android        # Native build → install → run on Android (needs Java 17)
+npm run ios            # Native build → run on iOS simulator
+npm run build:apk      # EAS cloud APK (eas build --platform android --profile preview)
 ```
 
-**Regenerate Android native folder after plugin changes:**
+**Regenerate Android native folder after plugin changes**:
+
 ```bash
 npx expo prebuild --platform android
 ```
 
-**EAS setup (one-time):**
-```bash
-eas login
-eas build:configure
-```
+**USB-connected Android dev (no Wi-Fi)**: Metro does `adb reverse tcp:8081 tcp:8081` automatically at startup; if reconnecting, rerun manually or restart `npm start`.
 
-No test runner is configured in this project.
+No test runner is configured. Type check with `npx tsc --noEmit`.
 
 ## Architecture
 
 ### Entry Points
+
 - [index.ts](index.ts) — Expo root; registers `widgetTaskHandler` and `WidgetConfigurationScreen`
-- [App.tsx](App.tsx) — Root component; only wraps `SafeAreaProvider` + `AppContent`
-- [src/AppContent.tsx](src/AppContent.tsx) — Initializes notifications, triggers widget update on mount, builds `NavigationContainer` theme from `useTheme`, renders `RootTabNavigator`
-- [src/navigation/RootTabNavigator.tsx](src/navigation/RootTabNavigator.tsx) — Bottom tab navigator + `linking` config for `fillit://` deep links; tab bar hidden on `DateDetail` via `getFocusedRouteNameFromRoute`
+- [App.tsx](App.tsx) — wraps `SafeAreaProvider` + `AppContent`
+- [src/AppContent.tsx](src/AppContent.tsx) — initializes notifications, triggers widget update on mount, builds `NavigationContainer` theme from `useTheme`, renders `RootTabNavigator`
+- [src/navigation/RootTabNavigator.tsx](src/navigation/RootTabNavigator.tsx) — bottom tabs + `linking` config for `fillit://` deep links
 
 ### Screen Flow
-- **Home tab** → [HomeScreen.tsx](src/screens/HomeScreen.tsx) — current year grass grid progress
-- **Goals tab** → [DatesListScreen.tsx](src/screens/DatesListScreen.tsx) — CRUD for goal date ranges → [DateDetailScreen.tsx](src/screens/DateDetailScreen.tsx) — grass grid for a specific goal range
-- Stack navigator for the Goals tab lives in [DatesStackScreen.tsx](src/navigation/DatesStackScreen.tsx)
-- Header separator (1px `theme.border`) is rendered via `<ScreenSeparator />` as the first child inside each screen's root container
+
+- **Home tab** → [HomeScreen.tsx](src/screens/HomeScreen.tsx)
+  - Full-screen Skia scene (`GardenScene`): a floating island where each day of the year is one cell, 8×4 cells per month
+  - Over it, normal RN views: `YearSummary` (date, percent, 지난 날/남은 날 toggle, `ThemeSelector`) and `MonthBar`
+  - No scrolling. The layout is a 360-wide design scaled to fit between the status bar and the tab bar
+- **Goals tab** → [DatesListScreen.tsx](src/screens/DatesListScreen.tsx)
+  - Custom header (dot + `목표` + `+` add button), stack header hidden
+  - `SectionList` grouped as `진행 중 · N` / `완료 · N`; empty state and `SkeletonGoalList` while loading
+  - Rows = `GoalListItem` (progress gradient fill on a glass card); tapping `⋯` opens `GoalItemMenu` bottom sheet
+- **Goals tab → DateDetail** → [DateDetailScreen.tsx](src/screens/DateDetailScreen.tsx)
+  - Stack header hidden; custom header = `chevron-back` + title (no dot, no underline)
+  - `HomeHero` reused with `title`/`subtitle` props + `HomeCard` titled `N일의 정원` wrapping `RangeGrassGrid`
+
+**Stack header policy**: `DatesStackScreen` sets `headerShown: false` for both `DatesList` and `DateDetail`; each screen renders its own header so all three screens share the Garden header language. `RootTabNavigator` hides the tab bar on `DateDetail` via `tabBarStyle: { display: 'none' }` in the `Dates` tab `options`.
 
 ### State Management
-No Redux or Context. Goals are managed via [useSavedDates.ts](src/hooks/useSavedDates.ts), which delegates AsyncStorage read/write to [savedDatesStorage.ts](src/utils/savedDatesStorage.ts) under the key `saved_dates`. Exposes `add`, `update`, `remove`.
+
+No Redux or Context. Goals are managed via [useSavedDates.ts](src/hooks/useSavedDates.ts), delegating AsyncStorage I/O to [savedDatesStorage.ts](src/utils/savedDatesStorage.ts) (key `saved_dates`). Exposes `add`, `update`, `remove`. Notification scheduling is done inside the hook — never from screens.
 
 ```typescript
 interface SavedDate {
-  id: string;          // timestamp-based
+  id: string; // timestamp-based
   title: string;
-  baseDate: string;    // YYYY-MM-DD
-  targetDate: string;  // YYYY-MM-DD
+  baseDate: string; // YYYY-MM-DD
+  targetDate: string; // YYYY-MM-DD
 }
 ```
 
-`savedDatesStorage` performs a migration on load: legacy items with a single `date` field are mapped to `baseDate`/`targetDate`.
+`savedDatesStorage` migrates legacy items with a single `date` field into `baseDate`/`targetDate`.
 
-Modal form state and logic for adding/editing goals is in [hooks/goals/useGoalForm.ts](src/hooks/goals/useGoalForm.ts). Date picker state and month navigation are in [hooks/goals/useDatePickerState.ts](src/hooks/goals/useDatePickerState.ts).
+Theme is Zustand-persisted ([src/stores/themeStore.ts](src/stores/themeStore.ts)). `useTheme()` returns `{ theme, themeMode, isDark, setThemeMode }`; mode is `light | dark | system`, resolved via `useColorScheme()`.
+
+### Theme & Garden Palette
+
+`src/theme.ts` defines two themes with a Garden token set on top of base colors:
+
+- **Base**: `background`, `surface`, `text`, `textSecondary`, `border`, `grassFilled` (#5BC27F light / #00C49A dark), `grassEmpty`, `danger`
+- **Hero (gradient card)**: `heroGradientStart`, `heroGradientEnd`, `heroBorder`, `heroChipBg`, `heroChipBorder`, `heroBarTrack`, `heroMutedText`
+- **Garden card**: `gardenCardBg`, `gardenCardBorder`
+- **Home**: `homeInk`, `homeButtonBg`, `homeButtonActiveBg`, `homeButtonActiveInk`, `homePanelBg`, `homeMonthTrack`, `homeMonthBorder`, `homeCurrentMonth`
+
+Colors drawn by Skia (sky, grass, crops by month) live in [gardenPalette.ts](src/constants/gardenPalette.ts), not in the theme.
+
+`Color = HexColor | RgbaColor`. Widget only supports solid hex — keep `grassEmpty` on hex, not rgba, since [FillitGrassWidget.tsx](src/widgets/FillitGrassWidget.tsx) consumes `theme.grassEmpty` directly.
+
+### Components
+
+**Garden / shared** (`src/components/home/`, `src/components/common/`)
+
+- [HomeHero.tsx](src/components/home/HomeHero.tsx) — gradient hero card. Props: `progress, elapsed, remaining, title, subtitle`. Used on `DateDetailScreen` only.
+- [HomeCard.tsx](src/components/home/HomeCard.tsx) — glass card wrapper; exports `HOME_CARD_PADDING = 18`. Light mode has a subtle green-tinted `boxShadow`; dark has none.
+- [GrassGrid.tsx](src/components/common/GrassGrid.tsx) — row renderer; today cell uses multi-shadow (`boxShadow` array) to draw ring + glow. Cells are rounded squares (`borderRadius: cellSize * 0.25`).
+- [DayCell.tsx](src/components/common/DayCell.tsx) — passthrough `View`; exports `CellState = "empty" | "filled" | "today"`.
+
+**홈 텃밭** (`src/components/home/`)
+
+- [YearSummary.tsx](src/components/home/YearSummary.tsx), [MonthBar.tsx](src/components/home/MonthBar.tsx) — RN overlay; both take `scale` and a `fontFamily` (Jua subset).
+- [garden/GardenScene.tsx](src/components/home/garden/GardenScene.tsx) — plays the intro on first mount, on date change and on tap, then stops after 6s. Respects reduce motion.
+- `garden/scene.ts` → `island.ts`, `backdrop.ts`, `plants.ts` — drawing code on top of the small helpers in `brush.ts`. Everything static is baked into images once (`bake`); a frame only moves those images. The sky has few shapes, so it is a recorded picture instead of a screen-sized image.
+- `garden/ground.ts` — the tab bar's ground, house and flag. A single static picture, so it is not baked. The theme sheet reuses its turf, hill and seasons.
+- [ThemeSheet.tsx](src/components/home/ThemeSheet.tsx) + `garden/themeWindows.ts` — the theme sheet: the ground rises and three windows in the soil (day / half day, half night / night) pick the theme. The ground follows the date. `getThemeSheetLayout` places both the picture and the RN text. `ThemeSheetHost` in `AppContent` draws it over the whole app instead of in a `Modal`: a `Modal` window colors the Android 3-button bar by the phone's setting, which left a white strip under the soil. `AppContent` closes it whenever the navigation state changes, so a widget deep link does not leave it over another screen.
+
+Skia without `react-native-reanimated`:
+
+- [metro.config.js](metro.config.js) replaces Skia's video module with an empty one, because it calls Reanimated at import time.
+- Use `SkiaPictureView` with a picture from its first render, not `<Canvas>`. `<Canvas>` can make Skia draw on the JS thread and crash Android.
+
+`assets/fonts/Jua-Subset.ttf` holds only `0123456789.%지남음일오늘`. Text with other characters must not use it.
+
+**목표 domain**
+
+- [RangeGrassGrid.tsx](src/components/goals/RangeGrassGrid.tsx) — custom range grid; also accepts `extraPadding`.
+- [GoalListItem.tsx](src/components/goals/GoalListItem.tsx) — memoized row; left-to-right progress gradient fill under the content; right side shows `NN%` (or `완료`) badge.
+- [GoalItemMenu.tsx](src/components/goals/GoalItemMenu.tsx) — bottom sheet with 수정/삭제.
+- [AddEditGoalModal.tsx](src/components/goals/AddEditGoalModal.tsx) — center modal (kept centered intentionally so the inline `SimpleCalendar` doesn't bloat a bottom sheet). Glow dot + title header, underline inputs, `LinearGradient` save button.
+- [SimpleCalendar.tsx](src/components/goals/SimpleCalendar.tsx) — inline month calendar; selected day is a circle (borderRadius = cell width) + `backgroundColor: theme.grassFilled`.
+- [SkeletonGoalList.tsx](src/components/goals/SkeletonGoalList.tsx) — shimmer loader.
+
+**루트**
+
+- [ThemeSelector.tsx](src/components/ThemeSelector.tsx) — theme button on Home; opens `ThemeSheet` through [themeSheetStore.ts](src/stores/themeSheetStore.ts).
+- [BottomSheet.tsx](src/components/common/BottomSheet.tsx) — shared animated sheet; background is `theme.gardenCardBg` with `gardenCardBorder` on top/left/right for a glass feel.
 
 ### Hooks
 
 **공통** (`src/hooks/`)
-- [useTodayStr.ts](src/hooks/useTodayStr.ts) — returns `todayStr: string` (`YYYY-MM-DD`), refreshes via `useFocusEffect` on screen focus
-- [useSavedDates.ts](src/hooks/useSavedDates.ts) — goal CRUD + AsyncStorage
-- [useBottomSheet.ts](src/hooks/useBottomSheet.ts) — animated bottom sheet open/close state
-- [useCellSize.ts](src/hooks/useCellSize.ts) — computes grass cell pixel size from screen width
+
+- [useTodayStr.ts](src/hooks/useTodayStr.ts) — `todayStr: "YYYY-MM-DD"`; refreshes on screen focus, on app foreground and at midnight.
+- [useReduceMotion.ts](src/hooks/useReduceMotion.ts) — reduce-motion setting; `null` until known.
+- [useSavedDates.ts](src/hooks/useSavedDates.ts) — goal CRUD + notifications.
+- [useBottomSheet.ts](src/hooks/useBottomSheet.ts) — animated sheet open/close state.
+- [useHomeLayout.ts](src/hooks/useHomeLayout.ts) — scale and position of the 360-wide home design, shared by `HomeScreen` and the tab bar; exports `TAB_BAR_SPACE` and `HOME_SIDE_MARGIN`.
+- [useCellSize.ts](src/hooks/useCellSize.ts) — `useCellSize(extraPadding)`. `extraPadding` is the horizontal padding eaten by a parent (`HOME_CARD_PADDING * 2` when inside `HomeCard`).
 
 **목표 도메인** (`src/hooks/goals/`)
-- [useGoalProgress.ts](src/hooks/goals/useGoalProgress.ts) — derives `{ totalDays, elapsedDays, isCompleted, progressPercent }`; used by `DateDetailScreen` and `GoalListItem`
-- [useGoalForm.ts](src/hooks/goals/useGoalForm.ts) — add/edit modal state, tracks `editingId`
-- [useDatePickerState.ts](src/hooks/goals/useDatePickerState.ts) — picker `show/viewYear/viewMonth` + prev/next month navigation
-- [useCalendarGrid.ts](src/hooks/goals/useCalendarGrid.ts) — calendar grid logic for `SimpleCalendar`; exposes `weeks`, `dateStr`, `isSelectable`, `isSelected`
 
-### Components
+- `useGoalProgress`, `useGoalForm`, `useDatePickerState`, `useCalendarGrid`.
 
-**공통** (`src/components/common/`)
-- [BottomSheet.tsx](src/components/common/BottomSheet.tsx) — reusable animated bottom sheet modal
-- [ScreenSeparator.tsx](src/components/common/ScreenSeparator.tsx) — 1px `theme.border` separator
-- [StatsCard.tsx](src/components/common/StatsCard.tsx) — stats row (완료% / 경과 일수 / 남은 일수) + progress bar; used by `HomeScreen` and `DateDetailScreen`
-- [GrassGrid.tsx](src/components/common/GrassGrid.tsx) — shared grid renderer; accepts `rows: CellState[][]` and `cellSize`
-- [DayCell.tsx](src/components/common/DayCell.tsx) — individual grass cell; exports `CellState` type (`"empty" | "filled" | "today" | "highlight"`)
+### Navigation — Ground Tab Bar
 
-**홈 탭** (`src/components/home/`)
-- [YearGrassGrid.tsx](src/components/home/YearGrassGrid.tsx) — computes `CellState[][]` for the current year; useMemo deps are `[year, endDate]`
-- [WeekDateStrip.tsx](src/components/home/WeekDateStrip.tsx) — horizontal 7-day strip showing today's context
-- [YearMonthHeader.tsx](src/components/home/YearMonthHeader.tsx) — `React.memo` year/month label
+`RootTabNavigator` uses a **custom `tabBar` prop** ([GroundTabBar.tsx](src/navigation/GroundTabBar.tsx)) because RN 7's default `tabBarStyle.position: "absolute"` is unreliable. The bar is the ground at the bottom of the screen: the house is `홈`, the flag is `목표`, and the active one is larger with its name on a cream sign. Its colors and plants follow the date. The drawing is Skia; the names are RN `Text`.
 
-**목표 탭** (`src/components/goals/`)
-- [RangeGrassGrid.tsx](src/components/goals/RangeGrassGrid.tsx) — computes `CellState[][]` for a custom date range; completed goals fill all cells with `filled`
-- [GoalListItem.tsx](src/components/goals/GoalListItem.tsx) — `React.memo` list row with gradient progress background; uses `useGoalProgress` and `GoalItemMenu`
-- [GoalItemMenu.tsx](src/components/goals/GoalItemMenu.tsx) — bottom sheet with 수정/삭제 actions
-- [AddEditGoalModal.tsx](src/components/goals/AddEditGoalModal.tsx) — modal form UI (title input + date pickers + save button)
-- [SimpleCalendar.tsx](src/components/goals/SimpleCalendar.tsx) — inline month calendar; uses `useCalendarGrid`
-- [SkeletonGoalList.tsx](src/components/goals/SkeletonGoalList.tsx) — skeleton loading animation
+`HomeScreen` fits its layout above the tab bar. Scrolling screens reserve bottom space:
 
-**루트** (`src/components/`)
-- [ThemeSelector.tsx](src/components/ThemeSelector.tsx) — theme picker trigger + bottom sheet; used by `HomeScreen`
+```ts
+const TAB_BAR_RESERVE = TAB_BAR_SPACE + 32;
+// ... contentContainerStyle: { paddingBottom: TAB_BAR_RESERVE + insets.bottom }
+```
+
+`DatesListScreen` also fades its list into the background just above the ground, so cards do not run behind the house and flag.
+
+`DateDetail` hides the tab bar through per-screen `tabBarStyle: { display: 'none' }`. `GroundTabBar` then turns transparent instead of unmounting: a remounted Skia view draws later than the text and flickers.
+
+`GroundTabBar` also sets the system button color with `expo-navigation-bar` on Android 10+ (older versions paint the system bar themselves): light while the ground is visible, otherwise it follows the app theme. Android resets it when the system theme changes, so the effect also depends on `useColorScheme()`. `androidNavigationBar.enforceContrast: false` in [app.config.js](app.config.js) removes the dark scrim Android puts behind the 3 buttons. It is a native setting: rerun prebuild to apply it locally.
+
+### Growth Stage (Garden metaphor)
+
+[src/utils/growthStage.ts](src/utils/growthStage.ts) maps `progress (0–100)` to a stage emoji: 🌰 → 🌱 → 🌿 → 🪴 → 🌳 → 🌸. `HomeHero` shows it (per-goal progress).
 
 ### Constants & Utilities
 
-- [src/constants/gridConstants.ts](src/constants/gridConstants.ts) — `COLUMNS` (16), `CELL_GAP`, `GRID_HORIZONTAL_PADDING`, `WEEKDAYS`, `resolveCellState`
-- [src/utils/dateUtils.ts](src/utils/dateUtils.ts) — all date/array helpers: `toDateStr`, `formatDate`, `formatDateRange`, `formatDateComponents`, `parseDateStr` (returns `{ year, month(0-indexed), day }`), `getDaysBetween`, `getElapsedDays`, `getDayOfYear`, `isLeapYear`, `isSameDay`, `calcProgress`, `chunkArray`
+- [src/constants/gridConstants.ts](src/constants/gridConstants.ts) — `COLUMNS` (16), `CELL_GAP`, `GRID_HORIZONTAL_PADDING` (screen-level padding only; card inner padding is `HOME_CARD_PADDING * 2` passed via `extraPadding`), `WEEKDAYS`, `resolveCellState`.
+- [src/utils/yearProgress.ts](src/utils/yearProgress.ts) — `getYearProgress(date)` (one-decimal percent, floored so 100% appears only on Dec 31), `getMonthSpans(year)`.
+- [src/utils/dateUtils.ts](src/utils/dateUtils.ts) — `toDateStr`, `formatDate`, `formatDateRange`, `formatDateComponents`, `parseDateStr` (returns `month` **0-indexed**), `fromDateStr`, `getDaysBetween`, `getElapsedDays`, `getDayOfYear`, `isLeapYear`, `calcProgress`, `chunkArray`.
 
 ### Android Widget System
-- [FillitGrassWidget.tsx](src/widgets/FillitGrassWidget.tsx) — widget UI using `react-native-android-widget` primitives
-- [widgetDataHelpers.ts](src/widgets/widgetDataHelpers.ts) — `getYearWidgetData`, `getSavedDateWidgetData`, `getWidgetDataForConfig`; all return a `clickUrl` field
-- [widget-task-handler.tsx](src/widgets/widget-task-handler.tsx) — exports `renderFillitWidget(data)` and `resetWidgetsForGoal(id)`; loads config and renders on widget update events
-- [widget-config.ts](src/widgets/widget-config.ts) — `WidgetConfig` type, `widgetConfigKey(widgetId)`, `readWidgetConfig(widgetId)`
-- [WidgetConfigurationScreen.tsx](src/widgets/WidgetConfigurationScreen.tsx) — settings UI when user adds/configures the widget
-- [useWidgetConfiguration.ts](src/widgets/useWidgetConfiguration.ts) — `finishWith` logic
 
-Widget supports two modes: `"year"` (current year progress) and `"date"` (specific saved goal).
+- [FillitGrassWidget.tsx](src/widgets/FillitGrassWidget.tsx) — widget UI via `react-native-android-widget`
+- [widgetDataHelpers.ts](src/widgets/widgetDataHelpers.ts) — `getYearWidgetData`, `getSavedDateWidgetData`, `getWidgetDataForConfig`; all return a `clickUrl`
+- [widget-task-handler.tsx](src/widgets/widget-task-handler.tsx) — `renderFillitWidget(data)` + `resetWidgetsForGoal(id)`
+- [widget-config.ts](src/widgets/widget-config.ts) — `WidgetConfig`, `widgetConfigKey(id)`, `readWidgetConfig(id)`
+- [WidgetConfigurationScreen.tsx](src/widgets/WidgetConfigurationScreen.tsx) — widget setup screen
 
-Widget click uses `clickAction="OPEN_URI"` with `fillit://` deep links. Deep link to `DateDetail` requires `initialRouteName: "DatesList"` in the linking config (set in `RootTabNavigator`).
+Two modes: `"year"` (current year) or `"date"` (saved goal). Click uses `clickAction="OPEN_URI"` with `fillit://` deep links — deep link to `DateDetail` requires `initialRouteName: "DatesList"` in the linking config.
 
 ### Native Plugin & Midnight Auto-Update
-- [plugins/withFillitNative.js](plugins/withFillitNative.js) — Expo config plugin; adds `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED` permissions and registers the broadcast receiver; injects `scheduleNextMidnight()` into `MainApplication.onCreate`
-- [plugins/templates/MidnightWidgetUpdateReceiver.kt](plugins/templates/MidnightWidgetUpdateReceiver.kt) — Kotlin receiver that fires at 00:00 KST, calls `RNWidgetJsCommunication.requestWidgetUpdate()`, reschedules; also handles `BOOT_COMPLETED`
 
-After `npx expo prebuild`, the Kotlin file is copied to the Android package path and the manifest is updated automatically.
+- [plugins/withFillitNative.js](plugins/withFillitNative.js) — adds `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, registers the receiver, injects `scheduleNextMidnight()` into `MainApplication.onCreate`
+- [plugins/templates/MidnightWidgetUpdateReceiver.kt](plugins/templates/MidnightWidgetUpdateReceiver.kt) — fires at 00:00 KST, reschedules; also handles `BOOT_COMPLETED`
 
-### Theme
-Dark and light themes defined in [src/theme.ts](src/theme.ts). Main accent color: `#00C49A`. `theme.danger` = `#ef4444`. Theme is managed via [src/stores/themeStore.ts](src/stores/themeStore.ts) (Zustand).
+After `npx expo prebuild --platform android`, the Kotlin file lands in the Android package path and the manifest is updated.
 
 ### Build Profiles (eas.json)
-| Profile | Output | Use |
-|---|---|---|
-| `development` | Dev Client | Local development |
-| `preview` | APK | Device installation / QA |
-| `production` | AAB | Play Store submission |
+
+| Profile       | Output     | Use                 |
+| ------------- | ---------- | ------------------- |
+| `development` | Dev Client | Local development   |
+| `preview`     | APK        | Device install / QA |
+| `production`  | AAB        | Play Store          |
 
 ## Code Guidelines
 
-- Before creating a new utility, component, or hook, check if an equivalent already exists in the codebase.
-- Always use `useTodayStr()` instead of `new Date()` directly in components — it refreshes on screen focus and keeps date state consistent across screens.
-- `parseDateStr(str)` returns `month` as **0-indexed**. Pass it directly to `new Date(year, month, day)` without subtracting 1.
-- Do not add `useMemo`, `useCallback`, or `React.memo` preemptively. Use them only when there is a clear reason: expensive computation, stable reference required by a memoized child, or a list item rendered by `FlatList`.
-- Notification scheduling is handled automatically inside `useSavedDates` (`add` → scheduleGoalReminder, `update` → reschedule, `remove` → cancel). Do not call notification functions directly from screens or components.
+- Before creating a new utility/component/hook, check if an equivalent already exists. `HomeHero` and `HomeCard` are the Garden building blocks — reuse them.
+- Always use `useTodayStr()` instead of `new Date()` directly in components — it refreshes on screen focus, on app foreground and at midnight.
+- `parseDateStr(str)` returns `month` as **0-indexed**. Pass it directly to `new Date(year, month, day)`.
+- Do not add `useMemo`, `useCallback`, or `React.memo` preemptively. Use only for expensive computation, stable refs required by a memoized child, or `FlatList` items.
+- Notification scheduling is handled automatically inside `useSavedDates`. Do not call notification functions directly from screens or components.
+- When placing a grass grid inside a `HomeCard`, pass `extraPadding={HOME_CARD_PADDING * 2}` so cells fit exactly; otherwise the grid overflows the card.
+- Android `boxShadow` on circular views can render as a square — verify on device after adding shadows to small round elements (e.g. calendar day pills, tab bar dots).
+- Widget text / backgrounds only accept hex colors. If a theme token becomes rgba, widget code must avoid it.
 
 ## Commit Convention
-Use conventional commits with Korean or English messages. Common prefixes: `feat:`, `fix:`, `chore:`. Scope examples: `feat(widget):`, `feat(android):`, `fix(widget):`.
+
+Conventional commits with Korean or English messages. Common prefixes: `feat:`, `fix:`, `chore:`, `style:`, `refactor:`, `perf:`. Scope examples: `feat(widget):`, `feat(android):`, `style(home):`, `fix(widget):`.

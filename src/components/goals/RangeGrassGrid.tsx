@@ -8,25 +8,26 @@ import { GrassGrid } from "../common/GrassGrid";
 interface RangeGrassGridProps {
   totalDays: number;
   elapsedDays: number;
-  /** 오늘이 targetDate를 지난 경우 true. 마지막 셀을 highlight(목표 완료)로 표시 */
-  isCompleted?: boolean;
-  cellSize?: number;
+  /** 오늘이 targetDate를 지난 경우 true. 마지막 셀을 오늘로 표시하지 않는다 */
+  isCompleted: boolean;
+  extraPadding: number;
 }
 
 export const RangeGrassGrid = React.memo(function RangeGrassGrid({
   totalDays,
   elapsedDays,
-  isCompleted = false,
-  cellSize: cellSizeProp,
+  isCompleted,
+  extraPadding,
 }: RangeGrassGridProps) {
-  const cellSize = useCellSize(cellSizeProp);
+  const cellSize = useCellSize(extraPadding);
 
   const rows = useMemo(() => {
     const cells: CellState[] = [];
     for (let i = 0; i < totalDays; i++) {
       const filled = i < elapsedDays;
-      const isTodayCell = i === elapsedDays - 1 && elapsedDays > 0 && !isCompleted;
-      cells.push(resolveCellState(filled, isTodayCell, false));
+      const isTodayCell =
+        i === elapsedDays - 1 && elapsedDays > 0 && !isCompleted;
+      cells.push(resolveCellState(filled, isTodayCell));
     }
     return chunkArray(cells, COLUMNS);
   }, [totalDays, elapsedDays, isCompleted]);

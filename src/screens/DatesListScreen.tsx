@@ -1,8 +1,18 @@
-import React, { useCallback, useLayoutEffect, useMemo, useState } from "react";
-import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React, { useCallback, useMemo, useState } from "react";
+import {
+  Alert,
+  SectionList,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useTodayStr } from "../hooks/useTodayStr";
+import { TAB_BAR_SPACE } from "../hooks/useHomeLayout";
 import { useTheme } from "../stores/themeStore";
 import { useSavedDates } from "../hooks/useSavedDates";
 import { useGoalForm } from "../hooks/goals/useGoalForm";
@@ -13,12 +23,13 @@ import { GoalListItem } from "../components/goals/GoalListItem";
 import { GoalItemMenu } from "../components/goals/GoalItemMenu";
 import { SkeletonGoalList } from "../components/goals/SkeletonGoalList";
 import { AddEditGoalModal } from "../components/goals/AddEditGoalModal";
-import { ScreenSeparator } from "../components/common/ScreenSeparator";
 import { useBottomSheet } from "../hooks/useBottomSheet";
 
-// GoalListItem: paddingVertical 14*2 + title(~21) + gap(2) + date(~18) = 69, marginBottom 10
-const GOAL_ITEM_HEIGHT = 69;
-const GOAL_ITEM_MARGIN = 10;
+const TAB_BAR_RESERVE = TAB_BAR_SPACE + 32;
+// 목록이 탭 바의 집과 깃발에 겹치지 않도록 그 뒤에서 배경색으로 사라지게 한다
+const LIST_FADE_BOTTOM = 46;
+const LIST_FADE_HEIGHT = 64;
+const LIST_FADE_STOPS = [0, 0.62] as const;
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -26,18 +37,63 @@ const createStyles = (theme: Theme) =>
       flex: 1,
       backgroundColor: theme.background,
     },
-    addBtn: {
-      padding: 8,
-      justifyContent: "center",
+    header: {
+      flexDirection: "row",
       alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 20,
+      paddingBottom: 16,
     },
-    list: {
-      padding: 20,
-      paddingBottom: 40,
+    headerLeft: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    headerDot: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      backgroundColor: theme.grassFilled,
+      boxShadow: `0 0 10px ${theme.grassFilled}`,
+    },
+    headerTitle: {
+      fontSize: 22,
+      fontWeight: "700",
+      color: theme.text,
+      letterSpacing: -0.3,
+    },
+    addBtn: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: "rgba(0,196,154,0.12)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    listContent: {
+      paddingHorizontal: 20,
+    },
+    sectionHeader: {
+      marginTop: 10,
+      marginBottom: 10,
+      paddingHorizontal: 4,
+    },
+    sectionTitle: {
+      fontSize: 11,
+      fontWeight: "600",
+      letterSpacing: 1.2,
+      color: theme.heroMutedText,
+      textTransform: "uppercase",
+    },
+    listFade: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      height: LIST_FADE_HEIGHT,
     },
     emptyState: {
       alignItems: "center",
-      marginTop: 60,
+      marginTop: 80,
       gap: 8,
     },
     emptyTitle: {
@@ -54,25 +110,38 @@ const createStyles = (theme: Theme) =>
 
 type Props = NativeStackScreenProps<DatesStackParamList, "DatesList">;
 
+type GoalSection = {
+  title: string;
+  data: SavedDate[];
+};
+
 export function DatesListScreen({ navigation }: Props) {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const insets = useSafeAreaInsets();
   const { dates, loading, add, update, remove } = useSavedDates();
   const todayStr = useTodayStr();
 
-  const sortedDates = useMemo(() => {
+  const sections = useMemo<GoalSection[]>(() => {
     const isCompleted = (d: { targetDate: string }) => d.targetDate < todayStr;
-    return [...dates].sort((a, b) => {
-      const ac = isCompleted(a) ? 1 : 0;
-      const bc = isCompleted(b) ? 1 : 0;
-      if (ac !== bc) return ac - bc;
-      return a.targetDate < b.targetDate ? -1 : a.targetDate > b.targetDate ? 1 : 0;
-    });
+    const sortByDate = (a: SavedDate, b: SavedDate) =>
+      a.targetDate.localeCompare(b.targetDate);
+    const inProgress = dates.filter((d) => !isCompleted(d)).sort(sortByDate);
+    const completed = dates.filter((d) => isCompleted(d)).sort(sortByDate);
+    const out: GoalSection[] = [];
+    if (inProgress.length > 0) out.push({ title: "진행 중", data: inProgress });
+    if (completed.length > 0) out.push({ title: "완료", data: completed });
+    return out;
   }, [dates, todayStr]);
 
   const { openAdd, openEdit, ...modalProps } = useGoalForm(add, update);
-  const { visible: menuVisible, setVisible: setMenuVisible, close: closeMenu, backdropOpacity, sheetTranslateY } =
-    useBottomSheet();
+  const {
+    visible: menuVisible,
+    setVisible: setMenuVisible,
+    close: closeMenu,
+    backdropOpacity,
+    sheetTranslateY,
+  } = useBottomSheet();
   const [menuItem, setMenuItem] = useState<SavedDate | null>(null);
 
   const handleNavigate = useCallback(
@@ -83,7 +152,7 @@ export function DatesListScreen({ navigation }: Props) {
         targetDate: item.targetDate,
       });
     },
-    [navigation]
+    [navigation],
   );
 
   const handleMenuPress = useCallback(
@@ -91,7 +160,7 @@ export function DatesListScreen({ navigation }: Props) {
       setMenuItem(item);
       setMenuVisible(true);
     },
-    [setMenuVisible]
+    [setMenuVisible],
   );
 
   const handleDelete = useCallback(
@@ -103,12 +172,15 @@ export function DatesListScreen({ navigation }: Props) {
           style: "destructive",
           onPress: () =>
             remove(item.id).catch(() =>
-              Alert.alert("삭제 실패", "목표를 삭제하지 못했습니다. 다시 시도해주세요.")
+              Alert.alert(
+                "삭제 실패",
+                "목표를 삭제하지 못했습니다. 다시 시도해주세요.",
+              ),
             ),
         },
       ]);
     },
-    [remove]
+    [remove],
   );
 
   const renderItem = useCallback(
@@ -120,52 +192,76 @@ export function DatesListScreen({ navigation }: Props) {
         onMenuPress={handleMenuPress}
       />
     ),
-    [todayStr, handleNavigate, handleMenuPress]
+    [todayStr, handleNavigate, handleMenuPress],
   );
 
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      title: "목표일 설정",
-      headerRight: () => (
-        <TouchableOpacity style={styles.addBtn} onPress={openAdd}>
-          <Ionicons name="add" size={24} color={theme.grassFilled} />
-        </TouchableOpacity>
-      ),
-    });
-  }, [navigation, openAdd, theme, styles.addBtn]);
+  const renderSectionHeader = useCallback(
+    ({ section }: { section: GoalSection }) => (
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>
+          {section.title} · {section.data.length}
+        </Text>
+      </View>
+    ),
+    [styles.sectionHeader, styles.sectionTitle],
+  );
 
   return (
-    <View style={styles.container}>
-      <ScreenSeparator />
+    <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <View style={styles.headerDot} />
+          <Text style={styles.headerTitle}>목표</Text>
+        </View>
+        <TouchableOpacity
+          style={styles.addBtn}
+          onPress={openAdd}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Ionicons name="add" size={22} color={theme.grassFilled} />
+        </TouchableOpacity>
+      </View>
+
       {loading ? (
         <SkeletonGoalList />
+      ) : sections.length === 0 ? (
+        <View style={styles.emptyState}>
+          <Ionicons
+            name="flag-outline"
+            size={48}
+            color={theme.grassFilled}
+            style={{ opacity: 0.5 }}
+          />
+          <Text style={styles.emptyTitle}>아직 목표일이 없어요</Text>
+          <Text style={styles.emptySubtitle}>
+            + 버튼을 눌러 목표를 추가해보세요
+          </Text>
+        </View>
       ) : (
-        <FlatList
-          data={sortedDates}
-          keyExtractor={(item) => item.id}
-          removeClippedSubviews
-          contentInsetAdjustmentBehavior="automatic"
-          getItemLayout={(_, index) => ({
-            length: GOAL_ITEM_HEIGHT + GOAL_ITEM_MARGIN,
-            offset: (GOAL_ITEM_HEIGHT + GOAL_ITEM_MARGIN) * index,
-            index,
-          })}
-          contentContainerStyle={styles.list}
-          ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Ionicons
-                name="flag-outline"
-                size={48}
-                color={theme.grassFilled}
-                style={{ opacity: 0.5 }}
-              />
-              <Text style={styles.emptyTitle}>아직 목표일이 없어요</Text>
-              <Text style={styles.emptySubtitle}>+ 버튼을 눌러 목표를 추가해보세요</Text>
-            </View>
-          }
-          renderItem={renderItem}
-        />
+        <>
+          <SectionList
+            sections={sections}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            renderSectionHeader={renderSectionHeader}
+            stickySectionHeadersEnabled={false}
+            contentContainerStyle={[
+              styles.listContent,
+              { paddingBottom: TAB_BAR_RESERVE + insets.bottom },
+            ]}
+          />
+          <LinearGradient
+            colors={[`${theme.background}00`, theme.background]}
+            locations={LIST_FADE_STOPS}
+            style={[
+              styles.listFade,
+              { bottom: LIST_FADE_BOTTOM + insets.bottom },
+            ]}
+            pointerEvents="none"
+          />
+        </>
       )}
+
       <AddEditGoalModal {...modalProps} />
       {menuItem && (
         <GoalItemMenu
