@@ -7,7 +7,7 @@ import { useGoalFormStore } from "./stores/goalFormStore";
 import { useGoalMenuStore } from "./stores/goalMenuStore";
 import { useThemeSheetStore } from "./stores/themeSheetStore";
 import { useTheme } from "./stores/themeStore";
-import { setupNotificationChannel, requestNotificationPermission, requestExactAlarmPermissionIfNeeded } from "./utils/notifications";
+import { setupNotificationChannel, requestNotificationPermission } from "./utils/notifications";
 import { getWidgetDataForConfig } from "./widgets/widgetDataHelpers";
 import { renderFillitWidget } from "./widgets/widget-task-handler";
 import { AddEditGoalModal } from "./components/goals/AddEditGoalModal";
@@ -74,7 +74,6 @@ export function AppContent() {
   useEffect(() => {
     setupNotificationChannel()
       .then(() => requestNotificationPermission())
-      .then((granted) => { if (granted) requestExactAlarmPermissionIfNeeded(); })
       .catch(() => {});
   }, []);
 

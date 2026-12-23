@@ -1,4 +1,5 @@
 import React from "react";
+import { Linking } from "react-native";
 import type {
   LinkingOptions,
   NavigatorScreenParams,
@@ -8,11 +9,18 @@ import type { DatesStackParamList } from "./DatesStackScreen";
 import { DatesStackScreen } from "./DatesStackScreen";
 import { HomeScreen } from "../screens/HomeScreen";
 import { GroundTabBar } from "./GroundTabBar";
+import {
+  consumeNotificationLaunch,
+  subscribeNotificationTap,
+} from "../utils/notifications";
 
 type RootTabParamList = {
   Home: undefined;
   Dates: NavigatorScreenParams<DatesStackParamList>;
 };
+
+// 알림은 모두 목표 알림이라 누르면 목표 목록을 연다
+const NOTIFICATION_URL = "fillit://DatesList";
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
@@ -28,6 +36,20 @@ export const linking: LinkingOptions<RootTabParamList> = {
         },
       },
     },
+  },
+  getInitialURL: () =>
+    consumeNotificationLaunch() ? NOTIFICATION_URL : Linking.getInitialURL(),
+  subscribe: (listener) => {
+    const linkSubscription = Linking.addEventListener("url", ({ url }) =>
+      listener(url),
+    );
+    const unsubscribeTap = subscribeNotificationTap(() =>
+      listener(NOTIFICATION_URL),
+    );
+    return () => {
+      linkSubscription.remove();
+      unsubscribeTap();
+    };
   },
 };
 

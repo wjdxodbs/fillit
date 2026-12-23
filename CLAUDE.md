@@ -37,7 +37,7 @@ No test runner is configured. Type check with `npx tsc --noEmit`.
 - [index.ts](index.ts) — Expo root; registers `widgetTaskHandler` and `WidgetConfigurationScreen`
 - [App.tsx](App.tsx) — wraps `SafeAreaProvider` + `AppContent`
 - [src/AppContent.tsx](src/AppContent.tsx) — initializes notifications, triggers widget update on mount, builds `NavigationContainer` theme from `useTheme`, renders `RootTabNavigator`
-- [src/navigation/RootTabNavigator.tsx](src/navigation/RootTabNavigator.tsx) — bottom tabs + `linking` config for `fillit://` deep links
+- [src/navigation/RootTabNavigator.tsx](src/navigation/RootTabNavigator.tsx) — bottom tabs + `linking` config for `fillit://` deep links and tapped notifications (they open the goal list)
 
 ### Screen Flow
 
@@ -193,6 +193,7 @@ After `npx expo prebuild --platform android`, the Kotlin file lands in the Andro
 - `parseDateStr(str)` returns `month` as **0-indexed**. Pass it directly to `new Date(year, month, day)`.
 - Do not add `useMemo`, `useCallback`, or `React.memo` preemptively. Use only for expensive computation, stable refs required by a memoized child, or `FlatList` items.
 - Notification scheduling is handled automatically inside `useSavedDates`. Do not call notification functions directly from screens or components.
+- The app does not ask for the exact alarm permission on purpose. Without it, reminders come between 9 and 10, or later in Doze.
 - On Android a view that gets its background color only later can lose its rounded corners; set `collapsable={false}` (see the tiles in `SimpleCalendar`).
 - Android `boxShadow` on circular views can render as a square — verify on device after adding shadows to small round elements (e.g. calendar day pills, tab bar dots).
 - Widget text / backgrounds only accept hex colors. If a theme token becomes rgba, widget code must avoid it.
