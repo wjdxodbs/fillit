@@ -1,5 +1,7 @@
 import { ClipOp, Skia, type SkPicture } from "@shopify/react-native-skia";
 import {
+  FLAG_COLOR,
+  PEBBLE_COLOR,
   GRASS_RAMP,
   GRASS_SHADE_COLOR,
   SNOW_TIMES,
@@ -9,7 +11,7 @@ import {
 } from "../../../constants/gardenPalette";
 import { drawHouse, drawHouseWindow } from "./backdrop";
 import { createBrush, drawAt, record, type Brush, type Point } from "./brush";
-import { NIGHT_TINT } from "./island";
+import { NIGHT_TINT, tintNight } from "./island";
 import { MONTH_PLANTS, SEASON_END } from "./plants";
 import { clamp } from "./random";
 
@@ -45,7 +47,10 @@ const PEBBLES: Point[] = [
   [0.08, 63],
 ];
 
+export type SeasonName = "spring" | "summer" | "autumn" | "winter";
+
 type Season = {
+  name: SeasonName;
   /** 이 진행률까지 이어지는 계절 */
   until: number;
   /** 장식으로 심는 작물의 달(0-indexed) */
@@ -58,6 +63,7 @@ type Season = {
 };
 
 const WINTER = {
+  name: "winter" as const,
   plant: 0,
   plantScale: 0.5,
   litter: [],
@@ -66,6 +72,7 @@ const WINTER = {
 const SEASONS: Season[] = [
   { until: SEASON_END.winter, ...WINTER },
   {
+    name: "spring",
     until: SEASON_END.spring,
     plant: 3,
     plantScale: 0.75,
@@ -76,6 +83,7 @@ const SEASONS: Season[] = [
     ],
   },
   {
+    name: "summer",
     until: SEASON_END.summer,
     plant: 4,
     plantScale: 0.72,
@@ -86,6 +94,7 @@ const SEASONS: Season[] = [
     ],
   },
   {
+    name: "autumn",
     until: SEASON_END.autumn,
     plant: 9,
     plantScale: 0.72,
@@ -132,9 +141,7 @@ export function getTurf(progress: number, isDark: boolean): TurfColors {
   const snowTurf = isDark ? NIGHT_SNOW : { ...grassTurf, edge: SNOW_EDGE };
   const turfColor = (part: keyof TurfColors) =>
     mixColor(
-      isDark
-        ? mixColor(grassTurf[part], NIGHT_TINT.color, NIGHT_TINT.amount)
-        : grassTurf[part],
+      tintNight(grassTurf[part], isDark),
       snowTurf[part],
       snowAmount,
     );
@@ -191,11 +198,11 @@ export function drawLitter(b: Brush, width: number, litter: string[]) {
 
 // 어두운 색은 밤하늘에 묻히므로 밤에는 더 밝게 그린다
 const GOAL_FLAG_COLORS = {
-  light: { pole: "#8a5528", top: "#ff4668", bottom: "#d32e50" },
+  light: { pole: "#8a5528", top: "#ff4668", bottom: FLAG_COLOR },
   dark: { pole: "#e8b57a", top: "#ff8a9f", bottom: "#e8637f" },
 };
 
-function drawGoalFlag(b: Brush, isDark: boolean) {
+export function drawGoalFlag(b: Brush, isDark: boolean) {
   const { pole, top, bottom } = GOAL_FLAG_COLORS[isDark ? "dark" : "light"];
   b.line(
     [
@@ -269,7 +276,7 @@ export function createGroundPicture({
       SOIL_COLOR,
     );
     PEBBLES.filter(([, y]) => y < soilBottom).forEach(([u, y], i) =>
-      land.oval(u * width, y, 3 + (i % 3), 2.2, "#8a6a4c"),
+      land.oval(u * width, y, 3 + (i % 3), 2.2, PEBBLE_COLOR),
     );
 
     drawTurf(b, hill, width, getTurf(progress, isDark));

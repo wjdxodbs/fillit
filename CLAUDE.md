@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Fillit** is a React Native/Expo app that visualizes yearly and goal-range progress as a grass-grid "정원". Core identity: time progresses, the garden fills up one cell a day. Includes an Android home screen widget with automatic midnight (KST) updates.
+**Fillit** is a React Native/Expo app that visualizes yearly and goal-range progress as a "정원": a floating garden for the year, hills with a traveler for the goals, and a grass grid in the widget. Core identity: time progresses, the garden fills up one cell a day. Includes an Android home screen widget with automatic midnight (KST) updates.
 
 - Language: Korean (UI text and comments)
 - Platforms: Android & iOS (Android widget is Android-only)
@@ -46,18 +46,17 @@ No test runner is configured. Type check with `npx tsc --noEmit`.
   - Over it, normal RN views: `YearSummary` (date, percent, 지난 날/남은 날 toggle, `ThemeSelector`) and `MonthBar`
   - No scrolling. The layout is a 360-wide design scaled to fit between the status bar and the tab bar
 - **Goals tab** → [DatesListScreen.tsx](src/screens/DatesListScreen.tsx)
-  - Custom header (dot + `목표` + `+` add button), stack header hidden
-  - `SectionList` grouped as `진행 중 · N` / `완료 · N`; empty state and `SkeletonGoalList` while loading
-  - Rows = `GoalListItem` (progress gradient fill on a glass card); tapping `⋯` opens `GoalItemMenu` bottom sheet
-- **Goals tab → DateDetail** → [DateDetailScreen.tsx](src/screens/DateDetailScreen.tsx)
-  - Stack header hidden; custom header = `chevron-back` + title (no dot, no underline)
-  - `HomeHero` reused with `title`/`subtitle` props + `HomeCard` titled `N일의 정원` wrapping `RangeGrassGrid`
+  - Fixed sky-colored header (`목표` + count + `+` add button), stack header hidden
+  - One continuous landscape in a `SectionList`: each active goal is a hill (`GoalListItem`) where a traveler walks to a flag, nearest target first. The text is the same on every hill; only the first hill's drawing is larger, with the sky above it. The last hill runs into a meadow with the arrived goals (`ArrivedGoalItem`), newest first, 3 shown until `N개 더 보기`. Trees and crops fill whatever height is left below
+  - `EmptyGoalPath` when nothing is active (no goals, or all arrived); `SkeletonGoalList` while loading
+  - There is no detail screen: tapping a goal opens `GoalItemMenu` with its period, a field of one cell per day, and 수정 and 삭제 (only 삭제 for arrived goals). `⋮` is only an icon inside the same button
+  - `+` and 수정 open `AddEditGoalModal`
 
-**Stack header policy**: `DatesStackScreen` sets `headerShown: false` for both `DatesList` and `DateDetail`; each screen renders its own header so all three screens share the Garden header language. `RootTabNavigator` hides the tab bar on `DateDetail` via `tabBarStyle: { display: 'none' }` in the `Dates` tab `options`.
+The stack header is hidden (`DatesStackScreen`); `DatesList` renders its own fixed, sky-colored header.
 
 ### State Management
 
-No Redux or Context. Goals are managed via [useSavedDates.ts](src/hooks/useSavedDates.ts), delegating AsyncStorage I/O to [savedDatesStorage.ts](src/utils/savedDatesStorage.ts) (key `saved_dates`). Exposes `add`, `update`, `remove`. Notification scheduling is done inside the hook — never from screens.
+No Redux or Context. Goals are managed via [useSavedDates.ts](src/hooks/useSavedDates.ts), delegating AsyncStorage I/O to [savedDatesStorage.ts](src/utils/savedDatesStorage.ts) (key `saved_dates`). Exposes `add`, `update`, `remove`; each reads the storage first if the initial load failed, so that a failed read never leads to a save that erases goals. Corrupted data is different: it is copied to a `saved_dates.backup.*` key and read as an empty list, so the reminders are canceled and the next save replaces it. Notification scheduling is done inside the hook — never from screens.
 
 ```typescript
 interface SavedDate {
@@ -74,25 +73,21 @@ Theme is Zustand-persisted ([src/stores/themeStore.ts](src/stores/themeStore.ts)
 
 ### Theme & Garden Palette
 
-`src/theme.ts` defines two themes with a Garden token set on top of base colors:
+`src/theme.ts` defines two themes:
 
-- **Base**: `background`, `surface`, `text`, `textSecondary`, `border`, `grassFilled` (#5BC27F light / #00C49A dark), `grassEmpty`, `danger`
-- **Hero (gradient card)**: `heroGradientStart`, `heroGradientEnd`, `heroBorder`, `heroChipBg`, `heroChipBorder`, `heroBarTrack`, `heroMutedText`
-- **Garden card**: `gardenCardBg`, `gardenCardBorder`
+- **Base**: `background`, `surface`, `text`, `textSecondary`, `border`, `grassFilled` (#5BC27F light / #00C49A dark), `grassEmpty`
+- **Goal list**: `goalInk`, `goalSubInk`, `goalCardBg`
 - **Home**: `homeInk`, `homeButtonBg`, `homeButtonActiveBg`, `homeButtonActiveInk`, `homePanelBg`, `homeMonthTrack`, `homeMonthBorder`, `homeCurrentMonth`
 
-Colors drawn by Skia (sky, grass, crops by month) live in [gardenPalette.ts](src/constants/gardenPalette.ts), not in the theme.
+Colors drawn by Skia (sky, grass, crops by month, `HILL_RAMPS` for the goal hills) live in [gardenPalette.ts](src/constants/gardenPalette.ts), not in the theme.
 
 `Color = HexColor | RgbaColor`. Widget only supports solid hex — keep `grassEmpty` on hex, not rgba, since [FillitGrassWidget.tsx](src/widgets/FillitGrassWidget.tsx) consumes `theme.grassEmpty` directly.
 
 ### Components
 
-**Garden / shared** (`src/components/home/`, `src/components/common/`)
+**공통** (`src/components/common/`)
 
-- [HomeHero.tsx](src/components/home/HomeHero.tsx) — gradient hero card. Props: `progress, elapsed, remaining, title, subtitle`. Used on `DateDetailScreen` only.
-- [HomeCard.tsx](src/components/home/HomeCard.tsx) — glass card wrapper; exports `HOME_CARD_PADDING = 18`. Light mode has a subtle green-tinted `boxShadow`; dark has none.
-- [GrassGrid.tsx](src/components/common/GrassGrid.tsx) — row renderer; today cell uses multi-shadow (`boxShadow` array) to draw ring + glow. Cells are rounded squares (`borderRadius: cellSize * 0.25`).
-- [DayCell.tsx](src/components/common/DayCell.tsx) — passthrough `View`; exports `CellState = "empty" | "filled" | "today"`.
+- [StaticPicture.tsx](src/components/common/StaticPicture.tsx) — memoized `SkiaPictureView`. Use it when the parent re-renders often: the plain view redraws the same picture on every parent render.
 
 **홈 텃밭** (`src/components/home/`)
 
@@ -100,7 +95,7 @@ Colors drawn by Skia (sky, grass, crops by month) live in [gardenPalette.ts](src
 - [garden/GardenScene.tsx](src/components/home/garden/GardenScene.tsx) — plays the intro on first mount, on date change and on tap, then stops after 6s. Respects reduce motion.
 - `garden/scene.ts` → `island.ts`, `backdrop.ts`, `plants.ts` — drawing code on top of the small helpers in `brush.ts`. Everything static is baked into images once (`bake`); a frame only moves those images. The sky has few shapes, so it is a recorded picture instead of a screen-sized image.
 - `garden/ground.ts` — the tab bar's ground, house and flag. A single static picture, so it is not baked. The theme sheet reuses its turf, hill and seasons.
-- [ThemeSheet.tsx](src/components/home/ThemeSheet.tsx) + `garden/themeWindows.ts` — the theme sheet: the ground rises and three windows in the soil (day / half day, half night / night) pick the theme. The ground follows the date. `getThemeSheetLayout` places both the picture and the RN text. `ThemeSheetHost` in `AppContent` draws it over the whole app instead of in a `Modal`: a `Modal` window colors the Android 3-button bar by the phone's setting, which left a white strip under the soil. `AppContent` closes it whenever the navigation state changes, so a widget deep link does not leave it over another screen.
+- [ThemeSheet.tsx](src/components/home/ThemeSheet.tsx) + `garden/themeWindows.ts` — the theme sheet: the ground rises and three windows in the soil (day / half day, half night / night) pick the theme. The ground follows the date. `getThemeSheetLayout` places both the picture and the RN text. `SheetHost` in `AppContent` draws it (and `GoalItemMenu`, `AddEditGoalModal`) over the whole app instead of in a `Modal`: a `Modal` window colors the Android 3-button bar by the phone's setting, which left a white strip under the soil. `AppContent` closes them whenever the navigation state changes, so a widget deep link does not leave them over another screen.
 
 Skia without `react-native-reanimated`:
 
@@ -111,32 +106,37 @@ Skia without `react-native-reanimated`:
 
 **목표 domain**
 
-- [RangeGrassGrid.tsx](src/components/goals/RangeGrassGrid.tsx) — custom range grid; also accepts `extraPadding`.
-- [GoalListItem.tsx](src/components/goals/GoalListItem.tsx) — memoized row; left-to-right progress gradient fill under the content; right side shows `NN%` (or `완료`) badge.
-- [GoalItemMenu.tsx](src/components/goals/GoalItemMenu.tsx) — bottom sheet with 수정/삭제.
-- [AddEditGoalModal.tsx](src/components/goals/AddEditGoalModal.tsx) — center modal (kept centered intentionally so the inline `SimpleCalendar` doesn't bloat a bottom sheet). Glow dot + title header, underline inputs, `LinearGradient` save button.
-- [SimpleCalendar.tsx](src/components/goals/SimpleCalendar.tsx) — inline month calendar; selected day is a circle (borderRadius = cell width) + `backgroundColor: theme.grassFilled`.
-- [SkeletonGoalList.tsx](src/components/goals/SkeletonGoalList.tsx) — shimmer loader.
+- [GoalListItem.tsx](src/components/goals/GoalListItem.tsx) — memoized hill row. RN views paint the hill colors, a transparent Skia strip draws the ridge, crops, traveler and flag, and RN text goes on top. Each row also paints the previous hill's bottom color behind its ridge, so rows join without a seam.
+- [ArrivedGoalItem.tsx](src/components/goals/ArrivedGoalItem.tsx), [EmptyGoalPath.tsx](src/components/goals/EmptyGoalPath.tsx) — arrived goal card, and the scene shown when no goal is active.
+- `goals/scene/hills.ts`, `goals/scene/figures.ts` — static drawing code, reusing the home garden's brush, plants, seasons and flag. The date sets the season (colors change a little every day; clothes and props change with the season), the target month sets the crop.
+- `goals/scene/field.ts` — the goal's field in `GoalItemMenu`. `getFieldLayout` picks the columns and cell size by the number of days. The picture is larger than the field by `FIELD_BLEED`, because plants and the flag stick out and a Skia view clips at its edge.
+- [GoalItemMenu.tsx](src/components/goals/GoalItemMenu.tsx) — the goal's hill on top of deep soil, with the period, the field and the buttons in the soil. The field is left out when the sheet would not leave room above it to tap: edits can move the target again and again, so a goal has no maximum length. `DatesListScreen` opens it through [goalMenuStore.ts](src/stores/goalMenuStore.ts). It must open for goals with an empty or broken date too, so that they can be deleted; it then shows only the title and 삭제. Do not call `getHillColors` there, it throws on a `NaN` month.
+- [AddEditGoalModal.tsx](src/components/goals/AddEditGoalModal.tsx) — add/edit sheet (not a `Modal`): the hill on top, name, start and target boxes, quick picks and the calendar in the soil. The calendar is always open, so the sheet does not change height and the keyboard covers only the calendar and the buttons; there is no keyboard avoidance. It uses smaller sizes when the screen is low, and everything above the buttons scrolls when it still does not fit. `DatesListScreen` opens it through [goalFormStore.ts](src/stores/goalFormStore.ts) and passes the save function: do not call `useSavedDates` in the sheet, each call has its own list.
+- [SimpleCalendar.tsx](src/components/goals/SimpleCalendar.tsx) — month calendar where each day is a soil tile; the days from start to target take the color of the target month's crop. Dates are passed as `YYYY-MM-DD` strings so that `React.memo` works while typing.
+- [HillBackdrop.tsx](src/components/goals/HillBackdrop.tsx) — hill colors, gradient and drawing behind the text; shared by `GoalListItem`, `GoalItemMenu` and `AddEditGoalModal`.
+- [SoilButton.tsx](src/components/goals/SoilButton.tsx) — thick button of the goal sheets.
+- [SkeletonGoalList.tsx](src/components/goals/SkeletonGoalList.tsx) — pulsing placeholder for the first hill while loading.
 
 **루트**
 
 - [ThemeSelector.tsx](src/components/ThemeSelector.tsx) — theme button on Home; opens `ThemeSheet` through [themeSheetStore.ts](src/stores/themeSheetStore.ts).
-- [BottomSheet.tsx](src/components/common/BottomSheet.tsx) — shared animated sheet; background is `theme.gardenCardBg` with `gardenCardBorder` on top/left/right for a glass feel.
+- [BottomSheet.tsx](src/components/common/BottomSheet.tsx) — backdrop and sliding frame of `ThemeSheet`, `GoalItemMenu` and `AddEditGoalModal`; no `Modal`, so render it from `SheetHost`. Spread the values of `useBottomSheet` into it.
 
 ### Hooks
 
 **공통** (`src/hooks/`)
 
 - [useTodayStr.ts](src/hooks/useTodayStr.ts) — `todayStr: "YYYY-MM-DD"`; refreshes on screen focus, on app foreground and at midnight.
+- [useJuaFont.ts](src/hooks/useJuaFont.ts) — loads the Jua subset; `fontFamily` stays `undefined` until it is ready or if it fails.
 - [useReduceMotion.ts](src/hooks/useReduceMotion.ts) — reduce-motion setting; `null` until known.
 - [useSavedDates.ts](src/hooks/useSavedDates.ts) — goal CRUD + notifications.
-- [useBottomSheet.ts](src/hooks/useBottomSheet.ts) — animated sheet open/close state.
+- [useBottomSheet.ts](src/hooks/useBottomSheet.ts) — open/close animation of a sheet that is mounted only while open; slides by the measured height.
 - [useHomeLayout.ts](src/hooks/useHomeLayout.ts) — scale and position of the 360-wide home design, shared by `HomeScreen` and the tab bar; exports `TAB_BAR_SPACE` and `HOME_SIDE_MARGIN`.
-- [useCellSize.ts](src/hooks/useCellSize.ts) — `useCellSize(extraPadding)`. `extraPadding` is the horizontal padding eaten by a parent (`HOME_CARD_PADDING * 2` when inside `HomeCard`).
 
 **목표 도메인** (`src/hooks/goals/`)
 
-- `useGoalProgress`, `useGoalForm`, `useDatePickerState`, `useCalendarGrid`.
+- `useGoalProgress` — days, percent and `status` (waiting, walking, today, arrived) of a goal; `useDatePickerState`, `useCalendarGrid`.
+- `useGoalForm` — values and date rules of the add/edit sheet: the target is from tomorrow and after the start, up to one year from today; dates a goal already has stay valid.
 
 ### Navigation — Ground Tab Bar
 
@@ -145,25 +145,20 @@ Skia without `react-native-reanimated`:
 `HomeScreen` fits its layout above the tab bar. Scrolling screens reserve bottom space:
 
 ```ts
-const TAB_BAR_RESERVE = TAB_BAR_SPACE + 32;
+const TAB_BAR_RESERVE = TAB_BAR_SPACE + 20;
 // ... contentContainerStyle: { paddingBottom: TAB_BAR_RESERVE + insets.bottom }
 ```
 
 `DatesListScreen` also fades its list into the background just above the ground, so cards do not run behind the house and flag.
 
-`DateDetail` hides the tab bar through per-screen `tabBarStyle: { display: 'none' }`. `GroundTabBar` then turns transparent instead of unmounting: a remounted Skia view draws later than the text and flickers.
-
-`GroundTabBar` also sets the system button color with `expo-navigation-bar` on Android 10+ (older versions paint the system bar themselves): light while the ground is visible, otherwise it follows the app theme. Android resets it when the system theme changes, so the effect also depends on `useColorScheme()`. `androidNavigationBar.enforceContrast: false` in [app.config.js](app.config.js) removes the dark scrim Android puts behind the 3 buttons. It is a native setting: rerun prebuild to apply it locally.
-
-### Growth Stage (Garden metaphor)
-
-[src/utils/growthStage.ts](src/utils/growthStage.ts) maps `progress (0–100)` to a stage emoji: 🌰 → 🌱 → 🌿 → 🪴 → 🌳 → 🌸. `HomeHero` shows it (per-goal progress).
+`GroundTabBar` also sets the system button color with `expo-navigation-bar` on Android 10+ (older versions paint the system bar themselves): always light, because the soil is dark in both themes. Android resets it when the system theme changes, so the effect also depends on `useColorScheme()`. `androidNavigationBar.enforceContrast: false` in [app.config.js](app.config.js) removes the dark scrim Android puts behind the 3 buttons. It is a native setting: rerun prebuild to apply it locally.
 
 ### Constants & Utilities
 
-- [src/constants/gridConstants.ts](src/constants/gridConstants.ts) — `COLUMNS` (16), `CELL_GAP`, `GRID_HORIZONTAL_PADDING` (screen-level padding only; card inner padding is `HOME_CARD_PADDING * 2` passed via `extraPadding`), `WEEKDAYS`, `resolveCellState`.
+- [src/constants/fontScale.ts](src/constants/fontScale.ts) — `MAX_FONT_SCALE` (large numbers and headings), `SHEET_MAX_FONT_SCALE` (text in the bottom sheets).
+- [src/constants/gridConstants.ts](src/constants/gridConstants.ts) — `COLUMNS` (16, the widget grid), `WEEKDAYS`.
 - [src/utils/yearProgress.ts](src/utils/yearProgress.ts) — `getYearProgress(date)` (one-decimal percent, floored so 100% appears only on Dec 31), `getMonthSpans(year)`.
-- [src/utils/dateUtils.ts](src/utils/dateUtils.ts) — `toDateStr`, `formatDate`, `formatDateRange`, `formatDateComponents`, `parseDateStr` (returns `month` **0-indexed**), `fromDateStr`, `getDaysBetween`, `getElapsedDays`, `getDayOfYear`, `isLeapYear`, `calcProgress`, `chunkArray`.
+- [src/utils/dateUtils.ts](src/utils/dateUtils.ts) — `toDateStr`, `formatDate`, `formatDateRange`, `formatDateComponents`, `parseDateStr` (returns `month` **0-indexed**), `fromDateStr`, `addDays`, `addMonths` (clamps to the end of the month), `getDaysBetween`, `getElapsedDays`, `getDayOfYear`, `isLeapYear`, `calcProgress` (floored, so 100% appears only from the target day), `formatNearDate` (leaves out the year when it is this year), `chunkArray`.
 
 ### Android Widget System
 
@@ -173,7 +168,7 @@ const TAB_BAR_RESERVE = TAB_BAR_SPACE + 32;
 - [widget-config.ts](src/widgets/widget-config.ts) — `WidgetConfig`, `widgetConfigKey(id)`, `readWidgetConfig(id)`
 - [WidgetConfigurationScreen.tsx](src/widgets/WidgetConfigurationScreen.tsx) — widget setup screen
 
-Two modes: `"year"` (current year) or `"date"` (saved goal). Click uses `clickAction="OPEN_URI"` with `fillit://` deep links — deep link to `DateDetail` requires `initialRouteName: "DatesList"` in the linking config.
+Two modes: `"year"` (current year) or `"date"` (saved goal). Click uses `clickAction="OPEN_URI"` with `fillit://` deep links. A goal widget opens the goal list; `DateDetail` stays as an `alias` of `DatesList` in the linking config for widgets drawn before the detail screen was removed.
 
 ### Native Plugin & Midnight Auto-Update
 
@@ -192,12 +187,13 @@ After `npx expo prebuild --platform android`, the Kotlin file lands in the Andro
 
 ## Code Guidelines
 
-- Before creating a new utility/component/hook, check if an equivalent already exists. `HomeHero` and `HomeCard` are the Garden building blocks — reuse them.
+- Import icons as `import Ionicons from "@expo/vector-icons/Ionicons"`. The package root pulls every icon font into the app.
+- Before creating a new utility/component/hook, check if an equivalent already exists.
 - Always use `useTodayStr()` instead of `new Date()` directly in components — it refreshes on screen focus, on app foreground and at midnight.
 - `parseDateStr(str)` returns `month` as **0-indexed**. Pass it directly to `new Date(year, month, day)`.
 - Do not add `useMemo`, `useCallback`, or `React.memo` preemptively. Use only for expensive computation, stable refs required by a memoized child, or `FlatList` items.
 - Notification scheduling is handled automatically inside `useSavedDates`. Do not call notification functions directly from screens or components.
-- When placing a grass grid inside a `HomeCard`, pass `extraPadding={HOME_CARD_PADDING * 2}` so cells fit exactly; otherwise the grid overflows the card.
+- On Android a view that gets its background color only later can lose its rounded corners; set `collapsable={false}` (see the tiles in `SimpleCalendar`).
 - Android `boxShadow` on circular views can render as a square — verify on device after adding shadows to small round elements (e.g. calendar day pills, tab bar dots).
 - Widget text / backgrounds only accept hex colors. If a theme token becomes rgba, widget code must avoid it.
 

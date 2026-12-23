@@ -1,52 +1,40 @@
 import { useCallback, useState } from "react";
+import { parseDateStr } from "../../utils/dateUtils";
 
-interface PickerState {
-  show: false | "base" | "target";
-  viewYear: number;
-  viewMonth: number;
-}
+export type DateField = "base" | "target";
 
-export function useDatePickerState(today: Date, oneYearLater: Date) {
-  const [picker, setPicker] = useState<PickerState>({
-    show: false,
-    viewYear: today.getFullYear(),
-    viewMonth: today.getMonth(),
-  });
+/** 연도 * 12 + 월. 달끼리 비교하고 옮기기 쉽게 한 수로 센다 */
+const toMonthIndex = (dateStr: string) => {
+  const { year, month } = parseDateStr(dateStr);
+  return year * 12 + month;
+};
 
-  const canGoPrevMonth =
-    picker.viewYear > today.getFullYear() ||
-    (picker.viewYear === today.getFullYear() && picker.viewMonth > today.getMonth());
+/** 달력이 고르고 있는 날짜 칸과 보고 있는 달 */
+export function useDatePickerState(
+  initialField: DateField,
+  initialDate: string,
+) {
+  const [picker, setPicker] = useState(() => ({
+    field: initialField,
+    monthIndex: toMonthIndex(initialDate),
+  }));
 
-  const canGoNextMonth =
-    picker.viewYear < oneYearLater.getFullYear() ||
-    (picker.viewYear === oneYearLater.getFullYear() &&
-      picker.viewMonth < oneYearLater.getMonth());
-
-  const goPrevMonth = useCallback(() => {
-    setPicker((prev) => {
-      if (prev.viewMonth === 0) return { ...prev, viewYear: prev.viewYear - 1, viewMonth: 11 };
-      return { ...prev, viewMonth: prev.viewMonth - 1 };
-    });
-  }, []);
-
-  const goNextMonth = useCallback(() => {
-    setPicker((prev) => {
-      if (prev.viewMonth === 11) return { ...prev, viewYear: prev.viewYear + 1, viewMonth: 0 };
-      return { ...prev, viewMonth: prev.viewMonth + 1 };
-    });
-  }, []);
-
-  const resetPicker = useCallback((year: number, month: number) => {
-    setPicker({ show: false, viewYear: year, viewMonth: month });
-  }, []);
+  const openPicker = useCallback(
+    (field: DateField, dateStr: string) =>
+      setPicker({ field, monthIndex: toMonthIndex(dateStr) }),
+    [],
+  );
+  const moveMonth = useCallback(
+    (months: number) =>
+      setPicker((prev) => ({ ...prev, monthIndex: prev.monthIndex + months })),
+    [],
+  );
 
   return {
-    picker,
-    setPicker,
-    resetPicker,
-    canGoPrevMonth,
-    canGoNextMonth,
-    goPrevMonth,
-    goNextMonth,
+    field: picker.field,
+    viewYear: Math.floor(picker.monthIndex / 12),
+    viewMonth: picker.monthIndex % 12,
+    openPicker,
+    moveMonth,
   };
 }

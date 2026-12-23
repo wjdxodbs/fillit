@@ -5,6 +5,7 @@ import type { SavedDate } from "../types";
 import { parseDateStr } from "./dateUtils";
 
 const EXACT_ALARM_ASKED_KEY = "exact_alarm_permission_asked";
+const GOAL_CHANNEL_ID = "goal-reminders";
 
 export async function setupNotificationChannel() {
   Notifications.setNotificationHandler({
@@ -17,7 +18,7 @@ export async function setupNotificationChannel() {
     }),
   });
   if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("goal-reminders", {
+    await Notifications.setNotificationChannelAsync(GOAL_CHANNEL_ID, {
       name: "목표일 알림",
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
@@ -41,17 +42,17 @@ export async function requestExactAlarmPermissionIfNeeded(): Promise<void> {
   }
   Alert.alert(
     "알람 및 리마인더 설정",
-    "목표일 알림이 설정한 시간에 정확하게 오려면 \"알람 및 리마인더\" 권한이 필요합니다.",
+    '목표일 알림이 설정한 시간에 정확하게 오려면 "알람 및 리마인더" 권한이 필요합니다.',
     [
       { text: "나중에", style: "cancel" },
       {
         text: "설정으로 이동",
         onPress: () =>
-          Linking.sendIntent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM").catch(() =>
-            Linking.openSettings()
-          ),
+          Linking.sendIntent(
+            "android.settings.REQUEST_SCHEDULE_EXACT_ALARM",
+          ).catch(() => Linking.openSettings()),
       },
-    ]
+    ],
   );
 }
 
@@ -76,6 +77,7 @@ export async function scheduleGoalReminder(goal: SavedDate): Promise<void> {
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: dayBeforeNotif,
+        channelId: GOAL_CHANNEL_ID,
       },
     });
   }
@@ -92,6 +94,7 @@ export async function scheduleGoalReminder(goal: SavedDate): Promise<void> {
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: ddayNotif,
+        channelId: GOAL_CHANNEL_ID,
       },
     });
   }
@@ -99,12 +102,26 @@ export async function scheduleGoalReminder(goal: SavedDate): Promise<void> {
 
 export async function cancelGoalReminder(goalId: string): Promise<void> {
   await Promise.all([
-    Notifications.cancelScheduledNotificationAsync(goalId + "_d1").catch(() => {}),
-    Notifications.cancelScheduledNotificationAsync(goalId + "_dday").catch(() => {}),
+    Notifications.cancelScheduledNotificationAsync(goalId + "_d1").catch(
+      () => {},
+    ),
+    Notifications.cancelScheduledNotificationAsync(goalId + "_dday").catch(
+      () => {},
+    ),
   ]);
 }
 
-export async function rescheduleAllReminders(goals: SavedDate[]): Promise<void> {
-  await Notifications.cancelAllScheduledNotificationsAsync();
+export async function rescheduleAllReminders(
+  goals: SavedDate[],
+): Promise<void> {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  const goalReminderIds = scheduled
+    .filter((n) => /_d1$|_dday$/.test(n.identifier))
+    .map((n) => n.identifier);
+  await Promise.all(
+    goalReminderIds.map((id) =>
+      Notifications.cancelScheduledNotificationAsync(id).catch(() => {}),
+    ),
+  );
   await Promise.all(goals.map(scheduleGoalReminder));
 }

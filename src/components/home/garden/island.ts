@@ -10,6 +10,7 @@ import {
   GRASS_SHADE_COLOR,
   GRAVEL_COLOR,
   NIGHT_COLOR,
+  RED_INK_COLOR,
   SIGN_COLORS,
   SOIL_COLOR,
   TODAY_COLOR,
@@ -52,6 +53,12 @@ const ORIGIN_Y = 303;
 const SOIL_HEIGHT = 1.2;
 const TODAY_HEIGHT = 17;
 export const NIGHT_TINT: Tint = { color: NIGHT_COLOR, amount: 0.18 };
+/** 땅의 그림과 이어지는 RN 뷰의 색. 밤에는 그림과 같은 만큼 어둡게 한다 */
+export const tintNight = (color: string, isDark: boolean) =>
+  isDark ? mixColor(color, NIGHT_TINT.color, NIGHT_TINT.amount) : color;
+/** 하루가 한 칸인 밭의 작물 색. 밤에도 구분되게 땅보다 덜 어둡게 한다 */
+export const tintNightCrop = (color: string, isDark: boolean) =>
+  isDark ? mixColor(color, NIGHT_TINT.color, NIGHT_TINT.amount * 0.35) : color;
 
 // 연출 시간(초): 달이 차례로 솟은 뒤 오늘 칸이 솟고 깃발이 선다
 const MONTHS_STAGGER = 0.95;
@@ -442,7 +449,7 @@ function drawFlag(b: Brush, x: number, font: SkFont | null) {
   b.roundRect(labelX - 23, -44, 46, 25, 12.5, "#ffffff");
   if (font) {
     font.setSize(15);
-    b.text("오늘", labelX, -31.5, "#b8143a", font);
+    b.text("오늘", labelX, -31.5, RED_INK_COLOR, font);
   }
 }
 

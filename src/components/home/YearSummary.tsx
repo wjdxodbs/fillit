@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { MAX_FONT_SCALE } from "../../constants/fontScale";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
 import { useTheme } from "../../stores/themeStore";
 import type { Theme } from "../../theme";
 import type { YearProgress } from "../../utils/yearProgress";
 import { ThemeSelector } from "../ThemeSelector";
 
-const MAX_FONT_SCALE = 1.2;
 const BUTTON_HEIGHT = 48;
 const MIN_TOUCH_HEIGHT = 48;
 

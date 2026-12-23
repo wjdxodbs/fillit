@@ -1,157 +1,130 @@
-import { useCallback, useMemo, useState } from "react";
-import { Alert, Keyboard } from "react-native";
+import { useCallback, useState } from "react";
 import type { SavedDate } from "../../types";
-import { toDateStr, parseDateStr } from "../../utils/dateUtils";
-import { useDatePickerState } from "./useDatePickerState";
+import {
+  addDays,
+  addMonths,
+  fromDateStr,
+  getDaysBetween,
+} from "../../utils/dateUtils";
+import { useDatePickerState, type DateField } from "./useDatePickerState";
 
-export function useGoalForm(
-  add: (title: string, baseDate: string, targetDate: string) => Promise<unknown>,
-  update: (id: string, title: string, baseDate: string, targetDate: string) => Promise<unknown>
-) {
-  const [today, setToday] = useState(() => {
-    const t = new Date();
-    t.setHours(0, 0, 0, 0);
-    return t;
+const isValidDate = (dateStr: string) =>
+  !Number.isNaN(fromDateStr(dateStr).getTime());
+
+const later = (a: string, b: string) => (a > b ? a : b);
+const earlier = (a: string, b: string) => (a < b ? a : b);
+
+/** 목표를 쓰는 창의 값과 날짜 규칙. goal이 없으면 오늘 출발하는 새 목표다 */
+export function useGoalForm(goal: SavedDate | null, todayStr: string) {
+  const [initial] = useState(() => {
+    const { title, baseDate, targetDate } = goal ?? {
+      title: "",
+      baseDate: todayStr,
+      targetDate: "",
+    };
+    return {
+      title,
+      // 깨진 날짜는 비워서 다시 고르게 한다
+      baseDate: isValidDate(baseDate) ? baseDate : "",
+      targetDate: isValidDate(targetDate) ? targetDate : "",
+    };
   });
+  const [form, setForm] = useState(initial);
+  const { title, baseDate } = form;
 
-  const oneYearLater = useMemo(
-    () => new Date(today.getFullYear() + 1, today.getMonth(), today.getDate()),
-    [today]
+  // 지난 날을 도착일로 고르면 바로 도착한 목표가 되어 다시 고칠 수 없다
+  const tomorrow = addDays(todayStr, 1);
+  // 창을 연 채 자정을 넘겨 도착일이 지나면 다시 고르게 한다. 원래 도착일은 그대로 둘 수 있다
+  const isExpired =
+    form.targetDate !== initial.targetDate && form.targetDate < tomorrow;
+  const targetDate = isExpired ? "" : form.targetDate;
+
+  const minTarget = baseDate ? later(tomorrow, addDays(baseDate, 1)) : tomorrow;
+  const maxTarget = later(addMonths(todayStr, 12), initial.targetDate);
+  const minBase = initial.baseDate
+    ? earlier(todayStr, initial.baseDate)
+    : todayStr;
+  const maxBase = addDays(maxTarget, -1);
+
+  const { field, viewYear, viewMonth, openPicker, moveMonth } =
+    useDatePickerState(
+      baseDate ? "target" : "base",
+      baseDate ? targetDate || minTarget : todayStr,
+    );
+
+  const setTitle = useCallback(
+    (value: string) => setForm((prev) => ({ ...prev, title: value })),
+    [],
   );
 
-  const [modalVisible, setModalVisible] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState({ title: "", baseDate: "", targetDate: "" });
+  const openField = (next: DateField) =>
+    openPicker(
+      next,
+      next === "base" ? baseDate || todayStr : targetDate || minTarget,
+    );
 
-  const { picker, setPicker, resetPicker, canGoPrevMonth, canGoNextMonth, goPrevMonth, goNextMonth } =
-    useDatePickerState(today, oneYearLater);
-
-  const setTitle = (v: string) => setForm((prev) => ({ ...prev, title: v }));
-
-  const openAdd = useCallback(() => {
-    const t = new Date();
-    t.setHours(0, 0, 0, 0);
-    setToday(t);
-    setEditingId(null);
-    setForm({ title: "", baseDate: toDateStr(t), targetDate: "" });
-    resetPicker(t.getFullYear(), t.getMonth());
-    setModalVisible(true);
-  }, [resetPicker]);
-
-  const openEdit = useCallback(
-    (item: SavedDate) => {
-      const base = new Date(item.baseDate + "T12:00:00");
-      base.setHours(0, 0, 0, 0);
-      const minDate = base < new Date() ? base : new Date();
-      minDate.setHours(0, 0, 0, 0);
-      setToday(minDate);
-      setEditingId(item.id);
-      setForm({ title: item.title, baseDate: item.baseDate, targetDate: item.targetDate });
-      const { year, month } = parseDateStr(item.baseDate);
-      resetPicker(year, month);
-      setModalVisible(true);
-    },
-    [resetPicker]
-  );
-
-  const closeModal = () => {
-    if (isSaving) return;
-    setModalVisible(false);
-  };
-
-  const save = async () => {
-    const { title, baseDate, targetDate } = form;
-    if (!title.trim() || !baseDate.trim() || !targetDate.trim()) return;
-    if (baseDate > targetDate) {
-      Alert.alert("날짜 오류", "목표 날짜는 기준 날짜 이후여야 합니다.");
-      return;
-    }
-    setIsSaving(true);
-    try {
-      if (editingId) {
-        await update(editingId, title.trim(), baseDate, targetDate);
-      } else {
-        await add(title.trim(), baseDate, targetDate);
-      }
-      setModalVisible(false);
-    } catch {
-      Alert.alert("저장 실패", "목표를 저장하지 못했습니다. 다시 시도해주세요.");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const openPickerFor = (show: "base" | "target", dateStr?: string) => {
-    Keyboard.dismiss();
-    if (dateStr) {
-      const { year, month } = parseDateStr(dateStr);
-      setPicker((prev) => ({ ...prev, show, viewYear: year, viewMonth: month }));
-    } else {
-      setPicker((prev) => ({ ...prev, show }));
-    }
-  };
-
-  const openBasePicker = () => openPickerFor("base", form.baseDate);
-  const openTargetPicker = () => openPickerFor("target", form.targetDate || form.baseDate);
-
-  const onSelectDate = useCallback(
+  const selectTarget = useCallback(
     (dateStr: string) => {
-      Keyboard.dismiss();
-      if (picker.show === "base") {
-        const { year, month } = parseDateStr(dateStr);
-        setForm((prev) => ({ ...prev, baseDate: dateStr }));
-        setPicker({ show: "target", viewYear: year, viewMonth: month });
-      } else {
-        setForm((prev) => ({ ...prev, targetDate: dateStr }));
-        setPicker((prev) => ({ ...prev, show: false }));
-      }
+      setForm((prev) => ({ ...prev, targetDate: dateStr }));
+      openPicker("target", dateStr);
     },
-    [picker.show, setPicker]
+    [openPicker],
   );
 
-  let calendarMinDate: Date;
-  if (picker.show === "base") calendarMinDate = today;
-  else if (form.baseDate) calendarMinDate = new Date(form.baseDate + "T12:00:00");
-  else calendarMinDate = today;
+  const selectDate = useCallback(
+    (dateStr: string) => {
+      if (field === "target") {
+        selectTarget(dateStr);
+        return;
+      }
+      // 출발일보다 이르거나 같은 도착일은 다시 고른다
+      const keepsTarget = targetDate > dateStr;
+      setForm((prev) => ({
+        ...prev,
+        baseDate: dateStr,
+        targetDate: keepsTarget ? targetDate : "",
+      }));
+      if (!keepsTarget) {
+        openPicker("target", later(tomorrow, addDays(dateStr, 1)));
+      }
+    },
+    [field, targetDate, tomorrow, openPicker, selectTarget],
+  );
 
-  let calendarMaxDate: Date;
-  if (picker.show === "target") calendarMaxDate = oneYearLater;
-  else if (form.targetDate) calendarMaxDate = new Date(form.targetDate + "T12:00:00");
-  else calendarMaxDate = oneYearLater;
+  // 이미 출발한 목표는 오늘부터 센다
+  const quickStart = baseDate ? later(baseDate, todayStr) : todayStr;
+  const quickTargets = [
+    { label: "한 달 뒤", dateStr: addMonths(quickStart, 1) },
+    { label: "100일 뒤", dateStr: addDays(quickStart, 100) },
+    { label: "1년 뒤", dateStr: addMonths(quickStart, 12) },
+  ].filter(({ dateStr }) => dateStr <= maxTarget);
 
-  const calendarSelectedDate = picker.show === "base" ? form.baseDate : form.targetDate;
-
-  const canSave =
-    form.title.trim().length > 0 &&
-    form.targetDate.length > 0 &&
-    form.baseDate <= form.targetDate;
+  let missing: "title" | DateField | null = null;
+  if (!title.trim()) missing = "title";
+  else if (!baseDate) missing = "base";
+  else if (!targetDate) missing = "target";
 
   return {
-    modalVisible,
-    editingId,
-    title: form.title,
+    title,
+    baseDate,
+    targetDate,
     setTitle,
-    baseDate: form.baseDate,
-    targetDate: form.targetDate,
-    canSave,
-    isSaving,
-    showDatePicker: picker.show,
-    viewYear: picker.viewYear,
-    viewMonth: picker.viewMonth,
-    canGoPrevMonth,
-    canGoNextMonth,
-    calendarMinDate,
-    calendarMaxDate,
-    calendarSelectedDate,
-    openAdd,
-    openEdit,
-    closeModal,
-    save,
-    goPrevMonth,
-    goNextMonth,
-    openBasePicker,
-    openTargetPicker,
-    onSelectDate,
+    field,
+    openField,
+    viewYear,
+    viewMonth,
+    moveMonth,
+    minDate: field === "base" ? minBase : minTarget,
+    maxDate: field === "base" ? maxBase : maxTarget,
+    selectDate,
+    quickTargets,
+    selectTarget,
+    missing,
+    isDirty:
+      title !== initial.title ||
+      baseDate !== initial.baseDate ||
+      targetDate !== initial.targetDate,
+    /** 도착일까지 남은 날. 아직 출발 전이면 출발일부터 센다 */
+    daysToTarget: targetDate ? getDaysBetween(quickStart, targetDate) - 1 : null,
   };
 }

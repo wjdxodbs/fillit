@@ -29,7 +29,7 @@ export function getSavedDateWidgetData(
 ): FillitGrassWidgetProps {
   const totalDays = getDaysBetween(baseDate, targetDate);
   const filledUpTo = getElapsedDays(baseDate, targetDate, totalDays, toDateStr(new Date()));
-  const clickUrl = `fillit://DateDetail?title=${encodeURIComponent(title)}&baseDate=${encodeURIComponent(baseDate)}&targetDate=${encodeURIComponent(targetDate)}`;
+  const clickUrl = "fillit://DatesList";
   return { title, baseDate, targetDate, filledUpTo, totalDays, clickUrl };
 }
 

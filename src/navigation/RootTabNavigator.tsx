@@ -1,5 +1,4 @@
 import React from "react";
-import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
 import type {
   LinkingOptions,
   NavigatorScreenParams,
@@ -23,17 +22,9 @@ export const linking: LinkingOptions<RootTabParamList> = {
     screens: {
       Home: "Home",
       Dates: {
-        initialRouteName: "DatesList",
         screens: {
-          DatesList: "DatesList",
-          DateDetail: {
-            path: "DateDetail",
-            parse: {
-              title: String,
-              baseDate: String,
-              targetDate: String,
-            },
-          },
+          // 다시 그려지기 전의 목표 위젯은 없어진 상세 화면의 주소를 연다
+          DatesList: { path: "DatesList", alias: ["DateDetail"] },
         },
       },
     },
@@ -49,16 +40,7 @@ export function RootTabNavigator() {
       }}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen
-        name="Dates"
-        component={DatesStackScreen}
-        options={({ route }) => ({
-          tabBarStyle:
-            getFocusedRouteNameFromRoute(route) === "DateDetail"
-              ? { display: "none" }
-              : undefined,
-        })}
-      />
+      <Tab.Screen name="Dates" component={DatesStackScreen} />
     </Tab.Navigator>
   );
 }

@@ -1,44 +1,11 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { Animated, StyleSheet, View } from "react-native";
+import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
 import { useTheme } from "../../stores/themeStore";
-import type { Theme } from "../../theme";
+import { HERO_HILL } from "./scene/hills";
 
-function SkeletonItem({ opacity, theme }: { opacity: Animated.Value; theme: Theme }) {
-  const styles = useMemo(
-    () =>
-      StyleSheet.create({
-        item: {
-          backgroundColor: theme.surface,
-          borderRadius: 12,
-          paddingVertical: 18,
-          paddingHorizontal: 16,
-          marginBottom: 10,
-        },
-        titleBar: {
-          height: 14,
-          width: "60%",
-          backgroundColor: theme.border,
-          borderRadius: 6,
-          marginBottom: 8,
-        },
-        dateBar: {
-          height: 11,
-          width: "40%",
-          backgroundColor: theme.border,
-          borderRadius: 6,
-        },
-      }),
-    [theme]
-  );
-  return (
-    <Animated.View style={[styles.item, { opacity }]}>
-      <View style={styles.titleBar} />
-      <View style={styles.dateBar} />
-    </Animated.View>
-  );
-}
-
-export function SkeletonGoalList() {
+/** 저장된 목표를 읽는 동안 가장 앞 언덕의 글자 자리를 보여준다 */
+export function SkeletonGoalList({ skyColor }: { skyColor: string }) {
   const { theme } = useTheme();
   const opacity = useRef(new Animated.Value(1)).current;
 
@@ -53,11 +20,31 @@ export function SkeletonGoalList() {
     return () => anim.stop();
   }, [opacity]);
 
+  const bar = { backgroundColor: theme.goalCardBg };
   return (
-    <View style={{ padding: 20 }}>
-      {[0, 1].map((i) => (
-        <SkeletonItem key={i} opacity={opacity} theme={theme} />
-      ))}
+    <View>
+      <View style={{ height: HERO_HILL.ridgeTop, backgroundColor: skyColor }} />
+      <Animated.View style={[styles.bars, { opacity }]}>
+        <View style={[styles.titleBar, bar]} />
+        <View style={[styles.dateBar, bar]} />
+      </Animated.View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  bars: {
+    padding: HOME_SIDE_MARGIN,
+    gap: 12,
+  },
+  titleBar: {
+    width: "60%",
+    height: 20,
+    borderRadius: 8,
+  },
+  dateBar: {
+    width: "40%",
+    height: 14,
+    borderRadius: 7,
+  },
+});

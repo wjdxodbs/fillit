@@ -7,7 +7,8 @@ export function getDaysBetween(baseStr: string, targetStr: string): number {
   const b = new Date(targetStr + "T12:00:00");
   a.setHours(0, 0, 0, 0);
   b.setHours(0, 0, 0, 0);
-  return Math.floor((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+  // 서머타임이 바뀌는 날은 23시간이나 25시간이라 반올림한다
+  return Math.round((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 }
 
 /** 1월 1일 = 1, 12월 31일 = 365/366 (로컬 날짜 기준) */
@@ -28,6 +29,18 @@ export function toDateStr(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
+export function addDays(dateStr: string, days: number): string {
+  const { year, month, day } = parseDateStr(dateStr);
+  return toDateStr(new Date(year, month, day + days));
+}
+
+/** 옮긴 달에 그 날짜가 없으면 그달의 마지막 날로 한다 */
+export function addMonths(dateStr: string, months: number): string {
+  const { year, month, day } = parseDateStr(dateStr);
+  const lastDay = new Date(year, month + months + 1, 0).getDate();
+  return toDateStr(new Date(year, month + months, Math.min(day, lastDay)));
+}
+
 /**
  * baseDate~targetDate 구간에서 todayStr까지 경과 일수.
  * 범위를 벗어나지 않음 (0 ~ totalDays).
@@ -43,9 +56,9 @@ export function getElapsedDays(
   return getDaysBetween(baseDate, todayStr);
 }
 
-/** 진행률(%) 계산. total이 0이면 0 반환 */
+/** 진행률(%) 계산. 끝나기 전에 100%가 되지 않게 내림한다. total이 0이면 0 반환 */
 export function calcProgress(filled: number, total: number): number {
-  return total > 0 ? Math.round((filled / total) * 100) : 0;
+  return total > 0 ? Math.floor((filled * 100) / total) : 0;
 }
 
 /** 배열을 size 단위로 분할 */
@@ -75,6 +88,13 @@ export function formatDateRange(baseDate: string, targetDate: string): string {
 export function formatDate(dateStr: string): string {
   const { year, month, day } = parseDateStr(dateStr);
   return `${year}년 ${month + 1}월 ${day}일`;
+}
+
+/** 올해면 "M월 D일", 아니면 "YYYY년 M월 D일" */
+export function formatNearDate(dateStr: string, todayStr: string): string {
+  const { year, month, day } = parseDateStr(dateStr);
+  if (year !== parseDateStr(todayStr).year) return formatDate(dateStr);
+  return `${month + 1}월 ${day}일`;
 }
 
 /** "YYYY-MM-DD" → { year, month(0-indexed), day } */

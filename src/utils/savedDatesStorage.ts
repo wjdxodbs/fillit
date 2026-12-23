@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { SavedDate } from "../types";
 
 const STORAGE_KEY = "saved_dates";
+const BACKUP_KEY_PREFIX = "saved_dates.backup.";
 
 function migrateSavedDates(raw: Record<string, unknown>[]): SavedDate[] {
   return raw.map((item) => {
@@ -15,10 +16,38 @@ function migrateSavedDates(raw: Record<string, unknown>[]): SavedDate[] {
   });
 }
 
+async function backupCorrupted(raw: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(`${BACKUP_KEY_PREFIX}${Date.now()}`, raw);
+  } catch {
+    // 백업 실패해도 원본 복구는 중요하지 않음 - 조용히 무시
+  }
+}
+
 export async function readSavedDates(): Promise<SavedDate[]> {
   const raw = await AsyncStorage.getItem(STORAGE_KEY);
-  const parsed = (raw ? JSON.parse(raw) : []) as Record<string, unknown>[];
-  return migrateSavedDates(parsed);
+  if (!raw) return [];
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    console.warn("[savedDatesStorage] JSON parse failed, backing up", e);
+    await backupCorrupted(raw);
+    return [];
+  }
+
+  if (!Array.isArray(parsed)) {
+    console.warn(
+      "[savedDatesStorage] expected array, got",
+      typeof parsed,
+      "- backing up",
+    );
+    await backupCorrupted(raw);
+    return [];
+  }
+
+  return migrateSavedDates(parsed as Record<string, unknown>[]);
 }
 
 export async function writeSavedDates(dates: SavedDate[]): Promise<void> {

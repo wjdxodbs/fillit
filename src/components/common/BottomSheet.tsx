@@ -1,81 +1,92 @@
-import React, { useMemo } from "react";
-import { Animated, Modal, Pressable, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useTheme } from "../../stores/themeStore";
-import type { Theme } from "../../theme";
+import React, { useEffect } from "react";
+import {
+  Animated,
+  BackHandler,
+  Pressable,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 
-interface Props {
-  visible: boolean;
+type BottomSheetProps = {
   backdropOpacity: Animated.Value;
-  sheetTranslateY: Animated.Value;
-  onClose: () => void;
+  translateY: Animated.Value;
+  handleLayout: (event: LayoutChangeEvent) => void;
+  close: () => void;
+  /** 뒤로 가기와 배경 누르기. 주지 않으면 바로 닫는다 */
+  onBack?: () => void;
+  onBackdropPress?: () => void;
+  backdropColor?: string;
+  style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
-}
+};
 
-const createStyles = (theme: Theme, bottomInset: number) =>
-  StyleSheet.create({
-    backdrop: {
-      ...StyleSheet.absoluteFillObject,
-      backgroundColor: "rgba(0,0,0,0.5)",
-    },
-    sheet: {
-      position: "absolute",
-      bottom: 0,
-      left: 0,
-      right: 0,
-      backgroundColor: theme.gardenCardBg,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      borderCurve: "continuous",
-      borderTopWidth: 1,
-      borderLeftWidth: 1,
-      borderRightWidth: 1,
-      borderColor: theme.gardenCardBorder,
-      paddingHorizontal: 20,
-      paddingBottom: 32 + bottomInset,
-      paddingTop: 12,
-    },
-    handle: {
-      width: 36,
-      height: 4,
-      backgroundColor: theme.border,
-      borderRadius: 2,
-      alignSelf: "center",
-      marginBottom: 16,
-    },
-  });
-
+/**
+ * 아래에서 올라오는 창의 틀. useBottomSheet의 값을 그대로 받는다. 시스템 버튼 자리까지 창의
+ * 색으로 이어지도록 Modal을 쓰지 않으므로 앱 화면 맨 위(AppContent의 SheetHost)에 그린다.
+ * Modal은 그 자리의 색을 폰 설정에 따라 스스로 정한다.
+ */
 export function BottomSheet({
-  visible,
   backdropOpacity,
-  sheetTranslateY,
-  onClose,
+  translateY,
+  handleLayout,
+  close,
+  onBack = close,
+  onBackdropPress = close,
+  backdropColor = "rgba(8,12,36,0.5)",
+  style,
   children,
-}: Props) {
-  const { theme } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = useMemo(
-    () => createStyles(theme, insets.bottom),
-    [theme, insets.bottom],
-  );
+}: BottomSheetProps) {
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        onBack();
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, [onBack]);
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="none"
-      onRequestClose={onClose}
-      statusBarTranslucent
+    <View
+      style={StyleSheet.absoluteFill}
+      accessibilityViewIsModal
+      onAccessibilityEscape={() => onBack()}
     >
-      <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: backdropColor, opacity: backdropOpacity },
+        ]}
+      >
+        <Pressable
+          accessible={false}
+          style={StyleSheet.absoluteFill}
+          onPress={() => onBackdropPress()}
+        />
       </Animated.View>
       <Animated.View
-        style={[styles.sheet, { transform: [{ translateY: sheetTranslateY }] }]}
+        onLayout={handleLayout}
+        style={[styles.sheet, style, { transform: [{ translateY }] }]}
       >
-        <View style={styles.handle} />
         {children}
       </Animated.View>
-    </Modal>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  sheet: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    overflow: "hidden",
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    borderCurve: "continuous",
+  },
+});

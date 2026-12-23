@@ -348,7 +348,7 @@ const LEAF_COLORS = ["#e4602a", "#f5a53a", "#b8341a"];
 
 export function drawParticles(
   b: Brush,
-  viewport: Viewport,
+  viewport: Pick<Viewport, "left" | "width">,
   progress: number,
   seconds: number,
   isDark: boolean,

@@ -1,13 +1,14 @@
 import React, { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import { useFonts } from "expo-font";
 import { HOME_SIDE_MARGIN, useHomeLayout } from "../hooks/useHomeLayout";
+import { useJuaFont } from "../hooks/useJuaFont";
 import { useTodayStr } from "../hooks/useTodayStr";
 import { useTheme } from "../stores/themeStore";
 import { GardenScene } from "../components/home/garden/GardenScene";
 import { FRAME_WIDTH } from "../components/home/garden/island";
 import { MONTH_BAR_HEIGHT, MonthBar } from "../components/home/MonthBar";
 import { YearSummary } from "../components/home/YearSummary";
+import { SKY_RAMPS, rampColor } from "../constants/gardenPalette";
 import { WEEKDAYS } from "../constants/gridConstants";
 import { fromDateStr } from "../utils/dateUtils";
 import { getYearProgress } from "../utils/yearProgress";
@@ -18,10 +19,8 @@ const MONTH_BAR_BOTTOM_GAP = 14;
 
 export function HomeScreen() {
   const { insets, frame, scale, tabBarTop, frameTop } = useHomeLayout();
-  const { theme, isDark } = useTheme();
-  const [isFontLoaded, fontError] = useFonts({
-    Jua: require("../../assets/fonts/Jua-Subset.ttf"),
-  });
+  const { isDark } = useTheme();
+  const { fontFamily, isReady } = useJuaFont();
   const todayStr = useTodayStr();
   const { progress, dateLabel } = useMemo(() => {
     const today = fromDateStr(todayStr);
@@ -32,10 +31,14 @@ export function HomeScreen() {
   }, [todayStr]);
 
   const frameWidth = FRAME_WIDTH * scale;
-  const fontFamily = isFontLoaded ? "Jua" : undefined;
+  // 앱을 켤 때 텃밭이 그려지기 전에도 하늘로 보이게 한다
+  const skyColor = rampColor(
+    SKY_RAMPS[isDark ? "dark" : "light"].top,
+    progress.ratio,
+  );
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <View style={[styles.container, { backgroundColor: skyColor }]}>
       <GardenScene
         progress={progress}
         isDark={isDark}
@@ -47,7 +50,7 @@ export function HomeScreen() {
           height: frame.height / scale,
         }}
       />
-      {(isFontLoaded || fontError) && (
+      {isReady && (
         <>
           <View
             style={[styles.overlay, { top: insets.top, width: frameWidth }]}

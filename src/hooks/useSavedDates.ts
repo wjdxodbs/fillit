@@ -11,21 +11,28 @@ function generateId(): string {
 export function useSavedDates() {
   const [dates, setDates] = useState<SavedDate[]>([]);
   const [loading, setLoading] = useState(true);
-  const datesRef = useRef<SavedDate[]>([]);
+  // 저장소에서 읽은 목록. 아직 읽지 못했으면 null
+  const datesRef = useRef<SavedDate[] | null>(null);
+
+  // 목록을 읽지 못한 채 저장하면 기존 목표가 지워지므로, 바꾸기 전에 다시 읽는다
+  const readCurrent = useCallback(async () => {
+    const saved = datesRef.current ?? (await readSavedDates());
+    // 읽는 동안 다른 저장이 끝났으면 그쪽이 더 새 목록이다
+    datesRef.current ??= saved;
+    return datesRef.current;
+  }, []);
 
   const load = useCallback(async () => {
     try {
-      const migrated = await readSavedDates();
-      datesRef.current = migrated;
-      setDates(migrated);
-      rescheduleAllReminders(migrated).catch(() => {});
+      const saved = await readCurrent();
+      setDates(saved);
+      rescheduleAllReminders(saved).catch(() => {});
     } catch {
-      datesRef.current = [];
-      setDates([]);
+      setDates(datesRef.current ?? []);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [readCurrent]);
 
   useEffect(() => {
     load();
@@ -33,8 +40,9 @@ export function useSavedDates() {
 
   const add = useCallback(async (title: string, baseDate: string, targetDate: string) => {
     const newItem: SavedDate = { id: generateId(), title, baseDate, targetDate };
-    const next = [...datesRef.current, newItem];
+    let next: SavedDate[];
     try {
+      next = [...(await readCurrent()), newItem];
       await writeSavedDates(next);
     } catch {
       throw new Error("목표를 저장하지 못했습니다.");
@@ -42,14 +50,14 @@ export function useSavedDates() {
     datesRef.current = next;
     setDates(next);
     scheduleGoalReminder(newItem).catch(() => {});
-    return newItem;
-  }, []);
+  }, [readCurrent]);
 
   const update = useCallback(async (id: string, title: string, baseDate: string, targetDate: string) => {
-    const next = datesRef.current.map((d) =>
-      d.id === id ? { ...d, title, baseDate, targetDate } : d
-    );
+    let next: SavedDate[];
     try {
+      next = (await readCurrent()).map((d) =>
+        d.id === id ? { ...d, title, baseDate, targetDate } : d
+      );
       await writeSavedDates(next);
     } catch {
       throw new Error("목표를 수정하지 못했습니다.");
@@ -57,11 +65,12 @@ export function useSavedDates() {
     datesRef.current = next;
     setDates(next);
     scheduleGoalReminder({ id, title, baseDate, targetDate }).catch(() => {});
-  }, []);
+  }, [readCurrent]);
 
   const remove = useCallback(async (id: string) => {
-    const next = datesRef.current.filter((d) => d.id !== id);
+    let next: SavedDate[];
     try {
+      next = (await readCurrent()).filter((d) => d.id !== id);
       await writeSavedDates(next);
     } catch {
       throw new Error("목표를 삭제하지 못했습니다.");
@@ -70,7 +79,7 @@ export function useSavedDates() {
     setDates(next);
     cancelGoalReminder(id).catch(() => {});
     resetWidgetsForGoal(id).catch(() => {});
-  }, []);
+  }, [readCurrent]);
 
-  return { dates, loading, add, update, remove, refresh: load };
+  return { dates, loading, add, update, remove };
 }

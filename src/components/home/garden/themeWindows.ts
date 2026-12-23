@@ -1,9 +1,10 @@
 import { ClipOp, Skia, TileMode, type SkPicture } from "@shopify/react-native-skia";
 import {
+  DEEP_SOIL_COLORS,
   GRASS_RAMP,
+  PEBBLE_COLOR,
   SIGN_COLORS,
   SKY_RAMPS,
-  mixColor,
   rampColor,
 } from "../../../constants/gardenPalette";
 import type { ThemeMode } from "../../../stores/themeStore";
@@ -25,7 +26,7 @@ import {
   getTurf,
   hillY,
 } from "./ground";
-import { NIGHT_TINT } from "./island";
+import { NIGHT_TINT, tintNight } from "./island";
 import { MONTH_PLANTS, drawSeasonTree } from "./plants";
 import { seededRandom } from "./random";
 
@@ -47,8 +48,6 @@ const FRAME = { width: 3.5, color: "#c08a4e", shade: "#8a5528" };
 const FRAME_DEPTH = 4;
 
 const ROOT_COLOR = "#a8764a";
-// 언덕과 그 아래 흙이 맞닿는 색
-const SOIL_TOP_COLOR = "#5e3517";
 
 /** 화면 폭, 시스템 바 높이, 글자 배율로 정한 테마 창의 자리 */
 export function getThemeSheetLayout(
@@ -308,8 +307,7 @@ export function createThemeSheetPicture({
   const { sheetPlants, litter } = getSeason(progress);
   const hill = createHill(width);
   const soilTop = HEADROOM + HILL_HEIGHT;
-  const night = (color: string) =>
-    isDark ? mixColor(color, NIGHT_TINT.color, NIGHT_TINT.amount) : color;
+  const night = (color: string) => tintNight(color, isDark);
 
   return record((b) => {
     const land = createBrush(b.canvas, isDark ? NIGHT_TINT : undefined);
@@ -321,7 +319,7 @@ export function createThemeSheetPicture({
           [width, HILL_HEIGHT * 2],
           [0, HILL_HEIGHT * 2],
         ],
-        SOIL_TOP_COLOR,
+        DEEP_SOIL_COLORS.top,
       ),
     );
     // 시스템 버튼 자리까지 경계 없이 잇고, 높이가 픽셀 중간에 걸려도 비치지 않게 1을 더한다
@@ -330,8 +328,8 @@ export function createThemeSheetPicture({
       soilTop + HILL_HEIGHT,
       width,
       height - soilTop - HILL_HEIGHT + 1,
-      night(SOIL_TOP_COLOR),
-      night("#371c0a"),
+      night(DEEP_SOIL_COLORS.top),
+      night(DEEP_SOIL_COLORS.bottom),
     );
 
     drawRoots(land, 48 * scale, HEADROOM + 10);
@@ -347,7 +345,7 @@ export function createThemeSheetPicture({
       [width - 124 * scale, captionTop + 18],
     ];
     pebbles.forEach(([x, y], i) =>
-      land.oval(x, y, 3 + (i % 3), 2.2, "#8a6a4c"),
+      land.oval(x, y, 3 + (i % 3), 2.2, PEBBLE_COLOR),
     );
 
     drawAt(b, 0, HEADROOM, 1, () => {

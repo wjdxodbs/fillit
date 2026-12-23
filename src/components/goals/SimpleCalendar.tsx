@@ -1,204 +1,310 @@
 import React, { useMemo } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { useTheme } from "../../stores/themeStore";
-import { type Theme } from "../../theme";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { MAX_FONT_SCALE } from "../../constants/fontScale";
+import {
+  CROP_COLORS,
+  FLAG_COLOR,
+  SIGN_COLORS,
+  SOIL_INK_COLORS,
+  SOIL_TILE_COLOR,
+} from "../../constants/gardenPalette";
 import { WEEKDAYS } from "../../constants/gridConstants";
-import { useCalendarGrid } from "../../hooks/goals/useCalendarGrid";
+import {
+  CALENDAR_WEEKS,
+  useCalendarGrid,
+} from "../../hooks/goals/useCalendarGrid";
+import { formatDateComponents, parseDateStr } from "../../utils/dateUtils";
+import { StaticPicture } from "../common/StaticPicture";
+import { tintNight, tintNightCrop } from "../home/garden/island";
+import {
+  TRAVELER_BADGE_SIZE,
+  createTravelerPicture,
+  type SceneDate,
+} from "./scene/hills";
 
-const CALENDAR_WEEKS = 6;
-const CALENDAR_ROW_HEIGHT = 36;
-const CALENDAR_ROW_GAP = 4;
-const CALENDAR_GRID_HEIGHT =
-  CALENDAR_WEEKS * (CALENDAR_ROW_HEIGHT + CALENDAR_ROW_GAP) - CALENDAR_ROW_GAP;
-const CALENDAR_HEADER_HEIGHT = 44;
-const CALENDAR_HEADER_BOTTOM_GAP = 12;
-const CALENDAR_WEEKDAY_ROW_HEIGHT = 28;
-const CALENDAR_TOTAL_HEIGHT =
-  CALENDAR_HEADER_HEIGHT +
-  CALENDAR_HEADER_BOTTOM_GAP +
-  CALENDAR_WEEKDAY_ROW_HEIGHT +
-  CALENDAR_ROW_GAP +
-  CALENDAR_GRID_HEIGHT;
-const MIN_DAY_CELL_WIDTH = 32;
-const CALENDAR_MIN_WIDTH = 7 * MIN_DAY_CELL_WIDTH;
+const TILE_GAP = 5;
+const CROP_INK = "#1f0d02";
 
-interface SimpleCalendarProps {
+type SimpleCalendarProps = {
   year: number;
+  /** 0-indexed */
   month: number;
-  minimumDate: Date;
-  maximumDate: Date;
-  selectedDate: string;
+  minDate: string;
+  maxDate: string;
+  baseDate: string;
+  targetDate: string;
+  rowHeight: number;
+  isCompact: boolean;
+  date: SceneDate;
+  fontFamily?: string;
   onSelectDate: (dateStr: string) => void;
-  onPrevMonth: () => void;
-  onNextMonth: () => void;
-  canGoPrev: boolean;
-  canGoNext: boolean;
-}
+  onMoveMonth: (months: number) => void;
+};
 
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    wrap: {
-      marginBottom: 12,
-      height: CALENDAR_TOTAL_HEIGHT,
-      minWidth: CALENDAR_MIN_WIDTH,
-    },
-    gridBody: {
-      height: CALENDAR_GRID_HEIGHT,
-      overflow: "visible",
-    },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      height: CALENDAR_HEADER_HEIGHT,
-      marginBottom: 12,
-    },
-    navBtn: { padding: 13 },
-    navText: { fontSize: 22, color: theme.text, fontWeight: "600" },
-    navDisabled: { color: theme.textSecondary, opacity: 0.5 },
-    monthTitle: { fontSize: 16, fontWeight: "600", color: theme.text },
-    weekRow: {
-      flexDirection: "row",
-      height: CALENDAR_ROW_HEIGHT,
-      marginBottom: CALENDAR_ROW_GAP,
-      overflow: "visible",
-    },
-    weekdayRow: {
-      flexDirection: "row",
-      height: CALENDAR_WEEKDAY_ROW_HEIGHT,
-      marginBottom: CALENDAR_ROW_GAP,
-    },
-    weekdayCell: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    weekdayText: {
-      fontSize: 12,
-      color: theme.textSecondary,
-      fontWeight: "600",
-    },
-    dayCell: {
-      flex: 1,
-      minWidth: MIN_DAY_CELL_WIDTH,
-      height: CALENDAR_ROW_HEIGHT,
-      maxHeight: CALENDAR_ROW_HEIGHT,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    dayCellInner: {
-      width: MIN_DAY_CELL_WIDTH,
-      height: MIN_DAY_CELL_WIDTH,
-      borderRadius: MIN_DAY_CELL_WIDTH,
-      overflow: "hidden",
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    dayCellInnerSelected: {
-      backgroundColor: theme.grassFilled,
-    },
-    dayText: {
-      fontSize: 13,
-      color: theme.text,
-      textAlign: "center",
-    },
-    dayTextDisabled: { color: theme.textSecondary, opacity: 0.4 },
-    dayTextSelected: { color: theme.background, fontWeight: "600" },
-  });
-
+/** 하루가 밭 한 칸인 달력. 출발일부터 도착일까지 도착 달의 작물 색으로 찬다 */
 export const SimpleCalendar = React.memo(function SimpleCalendar({
   year,
   month,
-  minimumDate,
-  maximumDate,
-  selectedDate,
+  minDate,
+  maxDate,
+  baseDate,
+  targetDate,
+  rowHeight,
+  isCompact,
+  date,
+  fontFamily,
   onSelectDate,
-  onPrevMonth,
-  onNextMonth,
-  canGoPrev,
-  canGoNext,
+  onMoveMonth,
 }: SimpleCalendarProps) {
-  const { theme } = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
-  const { weeks, dateStr, isSelectable, isSelected } = useCalendarGrid(
-    year,
-    month,
-    minimumDate,
-    maximumDate,
-    selectedDate,
+  const weeks = useCalendarGrid(year, month);
+  const { isDark } = date;
+  const travelerPicture = useMemo(() => createTravelerPicture(date), [date]);
+  const canGoPrev = formatDateComponents(year, month, 1) > minDate;
+  const canGoNext = formatDateComponents(year, month, 31) < maxDate;
+
+  const soil = { backgroundColor: tintNight(SOIL_TILE_COLOR, isDark) };
+  const cropColor = targetDate
+    ? CROP_COLORS[parseDateStr(targetDate).month]
+    : undefined;
+  const crop = cropColor && {
+    backgroundColor: tintNightCrop(cropColor, isDark),
+  };
+
+  const baseWeek = weeks.findIndex((week) =>
+    week.some((cell) => cell?.dateStr === baseDate),
+  );
+
+  const arrow = (months: 1 | -1, isEnabled: boolean) => (
+    <Pressable
+      onPress={() => onMoveMonth(months)}
+      disabled={!isEnabled}
+      hitSlop={{ top: 4, bottom: 16 }}
+      accessibilityRole="button"
+      accessibilityLabel={months > 0 ? "다음 달" : "이전 달"}
+      accessibilityState={{ disabled: !isEnabled }}
+      style={({ pressed }) => [
+        styles.arrow,
+        !isEnabled && styles.disabled,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Ionicons
+        name={months > 0 ? "chevron-forward" : "chevron-back"}
+        size={22}
+        color={SOIL_INK_COLORS.main}
+      />
+    </Pressable>
   );
 
   return (
-    <View style={styles.wrap}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={onPrevMonth}
-          disabled={!canGoPrev}
-          style={styles.navBtn}
+    <View>
+      <View style={[styles.header, isCompact && styles.compactHeader]}>
+        {arrow(-1, canGoPrev)}
+        <Text
+          style={styles.month}
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          accessibilityLiveRegion="polite"
         >
-          <Text style={[styles.navText, !canGoPrev && styles.navDisabled]}>
-            ‹
-          </Text>
-        </TouchableOpacity>
-        <Text style={styles.monthTitle}>
           {year}년 {month + 1}월
         </Text>
-        <TouchableOpacity
-          onPress={onNextMonth}
-          disabled={!canGoNext}
-          style={styles.navBtn}
-        >
-          <Text style={[styles.navText, !canGoNext && styles.navDisabled]}>
-            ›
-          </Text>
-        </TouchableOpacity>
+        {arrow(1, canGoNext)}
       </View>
-      <View style={styles.weekdayRow}>
-        {WEEKDAYS.map((w) => (
-          <View key={w} style={styles.weekdayCell}>
-            <Text style={styles.weekdayText}>{w}</Text>
-          </View>
+      {/* 화살표의 hitSlop이 이 줄까지 내려온다 */}
+      <View
+        style={styles.week}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        {WEEKDAYS.map((weekday) => (
+          <Text
+            key={weekday}
+            style={[styles.weekday, isCompact && styles.compactWeekday]}
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+          >
+            {weekday}
+          </Text>
         ))}
       </View>
-      <View style={styles.gridBody}>
-        {weeks.map((row, ri) => (
-          <View key={ri} style={styles.weekRow}>
-            {row.map((day, ci) => {
-              const selectable = isSelectable(day);
-              const selected = isSelected(day);
+      <View style={{ height: rowHeight * CALENDAR_WEEKS }}>
+        {weeks.map((week, weekIndex) => (
+          <View key={weekIndex} style={[styles.week, { height: rowHeight }]}>
+            {week.map((cell, weekday) => {
+              if (!cell) return <View key={weekday} style={styles.cell} />;
+              const { day, dateStr } = cell;
+              const isBase = dateStr === baseDate;
+              const isTarget = dateStr === targetDate;
+              const isBetween =
+                baseDate !== "" && dateStr > baseDate && dateStr < targetDate;
+              const isEnabled = dateStr >= minDate && dateStr <= maxDate;
+              const isPlanted = isBase || isTarget || isBetween;
+              const role = [isBase && "출발일", isTarget && "도착일"]
+                .filter(Boolean)
+                .join(", ");
               return (
-                <TouchableOpacity
-                  key={ci}
-                  style={styles.dayCell}
-                  onPress={() => {
-                    if (day !== null && selectable) onSelectDate(dateStr(day));
+                <Pressable
+                  key={weekday}
+                  style={styles.cell}
+                  disabled={!isEnabled}
+                  onPress={() => onSelectDate(dateStr)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${month + 1}월 ${day}일 ${WEEKDAYS[weekday]}요일${role && `, ${role}`}`}
+                  accessibilityState={{
+                    disabled: !isEnabled,
+                    selected: isBase || isTarget,
                   }}
-                  disabled={!selectable}
                 >
-                  <View
-                    style={[
-                      styles.dayCellInner,
-                      selected && styles.dayCellInnerSelected,
-                    ]}
-                  >
-                    <Text
+                  {({ pressed }) => (
+                    // 색이 없는 칸의 뷰가 생략되면 나중에 색이 찰 때 모서리가 둥글지 않다
+                    <View
+                      collapsable={false}
                       style={[
-                        styles.dayText,
-                        !selectable && styles.dayTextDisabled,
-                        selected && styles.dayTextSelected,
+                        styles.tile,
+                        isEnabled && soil,
+                        isBetween && crop,
+                        (isBase || isTarget) && styles.endTile,
+                        isTarget && styles.targetTile,
+                        pressed && styles.pressed,
                       ]}
-                      numberOfLines={1}
-                      allowFontScaling={false}
                     >
-                      {day ?? ""}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
+                      <Text
+                        style={[
+                          styles.day,
+                          { fontFamily },
+                          isPlanted && styles.plantedDay,
+                          !isPlanted && !isEnabled && styles.disabled,
+                        ]}
+                        // 좁은 칸에서 숫자가 커지면 옆의 그림과 겹친다
+                        maxFontSizeMultiplier={
+                          isCompact && (isBase || isTarget) ? 1 : MAX_FONT_SCALE
+                        }
+                      >
+                        {day}
+                      </Text>
+                      {isTarget && (
+                        <Ionicons
+                          name="flag"
+                          size={isCompact ? 12 : 15}
+                          color={FLAG_COLOR}
+                        />
+                      )}
+                      {/* 여행자는 아래에서 따로 그리므로 자리만 비운다 */}
+                      {isBase && !isTarget && <View style={styles.badge} />}
+                    </View>
+                  )}
+                </Pressable>
               );
             })}
           </View>
         ))}
+        {/* 달을 넘길 때마다 Skia 뷰를 새로 만들지 않게 하나를 옮겨 쓴다 */}
+        <View
+          pointerEvents="none"
+          style={[
+            styles.traveler,
+            {
+              top: rowHeight * (baseWeek + 1) - TILE_GAP / 2,
+              left: `${((parseWeekday(baseDate) + 1) / 7) * 100}%`,
+              opacity: baseWeek >= 0 && baseDate !== targetDate ? 1 : 0,
+            },
+          ]}
+        >
+          <StaticPicture
+            style={StyleSheet.absoluteFill}
+            picture={travelerPicture}
+          />
+        </View>
       </View>
     </View>
   );
+});
+
+function parseWeekday(dateStr: string) {
+  if (!dateStr) return 0;
+  const { year, month, day } = parseDateStr(dateStr);
+  return new Date(year, month, day).getDay();
+}
+
+const styles = StyleSheet.create({
+  header: {
+    height: 36,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  compactHeader: {
+    height: 28,
+  },
+  arrow: {
+    width: `${100 / 7}%`,
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  month: {
+    fontSize: 16,
+    fontWeight: "800",
+    includeFontPadding: false,
+    color: SOIL_INK_COLORS.main,
+  },
+  week: {
+    flexDirection: "row",
+  },
+  weekday: {
+    flex: 1,
+    lineHeight: 22,
+    textAlign: "center",
+    fontSize: 12.5,
+    fontWeight: "700",
+    includeFontPadding: false,
+    color: SOIL_INK_COLORS.sub,
+  },
+  compactWeekday: {
+    lineHeight: 18,
+  },
+  // 칸 사이의 틈도 눌리게 안쪽에 둔다
+  cell: {
+    flex: 1,
+    padding: TILE_GAP / 2,
+  },
+  tile: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 9,
+  },
+  endTile: {
+    justifyContent: "space-evenly",
+    backgroundColor: SIGN_COLORS.face,
+  },
+  targetTile: {
+    borderWidth: 2,
+    borderColor: FLAG_COLOR,
+  },
+  day: {
+    fontSize: 16,
+    includeFontPadding: false,
+    color: SOIL_INK_COLORS.main,
+  },
+  plantedDay: {
+    color: CROP_INK,
+  },
+  badge: {
+    width: TRAVELER_BADGE_SIZE.width - 6,
+  },
+  traveler: {
+    position: "absolute",
+    width: TRAVELER_BADGE_SIZE.width,
+    height: TRAVELER_BADGE_SIZE.height,
+    marginTop: -TRAVELER_BADGE_SIZE.height - 1,
+    marginLeft: -TRAVELER_BADGE_SIZE.width - TILE_GAP / 2,
+  },
+  disabled: {
+    opacity: 0.42,
+  },
+  pressed: {
+    opacity: 0.6,
+  },
 });
