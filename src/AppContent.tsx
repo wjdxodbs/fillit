@@ -4,6 +4,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { requestWidgetUpdate } from "react-native-android-widget";
+import { useJuaFont } from "./hooks/useJuaFont";
 import { useGoalFormStore } from "./stores/goalFormStore";
 import { useGoalMenuStore } from "./stores/goalMenuStore";
 import { useThemeSheetStore } from "./stores/themeSheetStore";
@@ -70,6 +71,7 @@ function handleReady() {
 
 export function AppContent() {
   const { theme, isDark } = useTheme();
+  const isFontReady = useJuaFont();
 
   const appNavTheme = useMemo(
     () => ({
@@ -101,6 +103,9 @@ export function AppContent() {
       });
     }
   }, []);
+
+  // 먼저 그린 글자는 글꼴이 준비돼도 바뀌지 않는다. 그동안은 스플래시가 화면을 덮고 있다
+  if (!isFontReady) return null;
 
   return (
     <NavigationContainer

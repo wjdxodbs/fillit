@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTheme } from "../../stores/themeStore";
 import type { Theme } from "../../theme";
 import { StaticPicture } from "../common/StaticPicture";
@@ -32,14 +33,14 @@ const createStyles = (theme: Theme) =>
     },
     title: {
       fontSize: 20,
-      fontWeight: "800",
+      fontFamily: JUA_FONT,
       textAlign: "center",
       color: theme.goalInk,
     },
     subtitle: {
       marginTop: 6,
       fontSize: 14,
-      fontWeight: "600",
+      fontWeight: "500",
       textAlign: "center",
       color: theme.goalSubInk,
     },
@@ -54,7 +55,7 @@ const createStyles = (theme: Theme) =>
     },
     buttonText: {
       fontSize: 16,
-      fontWeight: "800",
+      fontFamily: JUA_FONT,
       color: "#ffffff",
     },
   });

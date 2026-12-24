@@ -26,7 +26,7 @@ import type { DateField } from "../../hooks/goals/useDatePickerState";
 import { useGoalForm } from "../../hooks/goals/useGoalForm";
 import { useBottomSheet } from "../../hooks/useBottomSheet";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
-import { useJuaFont } from "../../hooks/useJuaFont";
+import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTodayStr } from "../../hooks/useTodayStr";
 import { useGoalFormStore, type GoalInput } from "../../stores/goalFormStore";
 import { useTheme } from "../../stores/themeStore";
@@ -42,7 +42,7 @@ import { BottomSheet } from "../common/BottomSheet";
 import { tintNight } from "../home/garden/island";
 import { HillBackdrop } from "./HillBackdrop";
 import { SimpleCalendar } from "./SimpleCalendar";
-import { SoilButton } from "./SoilButton";
+import { BUTTON_DEPTH, SoilButton } from "./SoilButton";
 import {
   HERO_HILL,
   createHillPicture,
@@ -89,7 +89,6 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
     Math.max(useWindowDimensions().fontScale, 1),
     SHEET_MAX_FONT_SCALE,
   );
-  const { fontFamily } = useJuaFont();
   const todayStr = useTodayStr();
   const form = useGoalForm(goal, todayStr);
   const { title, baseDate, targetDate, field, missing, daysToTarget } = form;
@@ -314,7 +313,6 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
               isStarted={isStarted}
               isEditing={goal !== null}
               color={theme.homeInk}
-              fontFamily={fontFamily}
             />
           )}
         </View>
@@ -427,7 +425,6 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
             rowHeight={rowHeight}
             isCompact={isCompact}
             date={date}
-            fontFamily={fontFamily}
             onSelectDate={handleSelectDate}
             onMoveMonth={form.moveMonth}
           />
@@ -487,19 +484,12 @@ type DaysLabelProps = {
   isStarted: boolean;
   isEditing: boolean;
   color: string;
-  fontFamily?: string;
 };
 
 /** 제목 옆의 남은 날. 고치는 중에는 목록과 같은 말을 쓴다 */
-function DaysLabel({
-  days,
-  isStarted,
-  isEditing,
-  color,
-  fontFamily,
-}: DaysLabelProps) {
+function DaysLabel({ days, isStarted, isEditing, color }: DaysLabelProps) {
   const number = (
-    <Text style={[styles.days, { fontFamily }]}>
+    <Text style={styles.days}>
       {isStarted && isEditing && days === 0 ? "오늘" : days}
     </Text>
   );
@@ -543,18 +533,17 @@ const styles = StyleSheet.create({
   },
   heading: {
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: JUA_FONT,
     letterSpacing: -0.2,
     includeFontPadding: false,
   },
   days: {
     fontSize: 27,
-    fontWeight: "normal",
   },
   daysUnit: {
     flexShrink: 1,
-    fontSize: 14.5,
-    fontWeight: "700",
+    fontSize: 14,
+    fontFamily: JUA_FONT,
     includeFontPadding: false,
   },
   content: {
@@ -585,9 +574,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   boxLabel: {
-    fontSize: 12.5,
+    fontSize: 13,
     lineHeight: 17,
-    fontWeight: "700",
+    fontWeight: "500",
     includeFontPadding: false,
     color: SOIL_INK_COLORS.sub,
   },
@@ -600,22 +589,21 @@ const styles = StyleSheet.create({
   },
   titleInput: {
     padding: 0,
-    fontSize: 18,
-    lineHeight: 23,
-    fontWeight: "800",
+    fontSize: 16,
+    lineHeight: 22,
+    fontFamily: JUA_FONT,
     includeFontPadding: false,
     textAlignVertical: "top",
     color: SOIL_INK_COLORS.main,
   },
   dateText: {
-    fontSize: 16.5,
+    fontSize: 16,
     lineHeight: 22,
-    fontWeight: "800",
+    fontFamily: JUA_FONT,
     includeFontPadding: false,
     color: SOIL_INK_COLORS.main,
   },
   placeholder: {
-    fontWeight: "600",
     color: PLACEHOLDER_COLOR,
   },
   quickRow: {
@@ -637,16 +625,16 @@ const styles = StyleSheet.create({
     borderColor: SOIL_INK_COLORS.main,
   },
   quickText: {
-    fontSize: 14.5,
-    fontWeight: "700",
+    fontSize: 14,
+    fontFamily: JUA_FONT,
     includeFontPadding: false,
     color: SOIL_INK_COLORS.main,
   },
   hint: {
     flex: 1,
     textAlign: "center",
-    fontSize: 14.5,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "500",
     color: SOIL_INK_COLORS.sub,
   },
   pressed: {
@@ -666,6 +654,8 @@ const styles = StyleSheet.create({
     minHeight: 61,
     alignItems: "center",
     justifyContent: "center",
+    // 글자가 옆 버튼의 글자와 같은 높이에 오게 한다
+    paddingBottom: BUTTON_DEPTH,
     paddingHorizontal: 8,
     borderWidth: 1.5,
     borderStyle: "dashed",
@@ -673,8 +663,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(20,8,0,0.38)",
   },
   missingText: {
-    fontSize: 15.5,
-    fontWeight: "700",
+    fontSize: 16,
+    fontFamily: JUA_FONT,
     textAlign: "center",
     includeFontPadding: false,
     color: SOIL_INK_COLORS.sub,

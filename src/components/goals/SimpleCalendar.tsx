@@ -14,6 +14,7 @@ import {
   CALENDAR_WEEKS,
   useCalendarGrid,
 } from "../../hooks/goals/useCalendarGrid";
+import { JUA_FONT } from "../../hooks/useJuaFont";
 import { formatDateComponents, parseDateStr } from "../../utils/dateUtils";
 import { StaticPicture } from "../common/StaticPicture";
 import { tintNight, tintNightCrop } from "../home/garden/island";
@@ -37,7 +38,6 @@ type SimpleCalendarProps = {
   rowHeight: number;
   isCompact: boolean;
   date: SceneDate;
-  fontFamily?: string;
   onSelectDate: (dateStr: string) => void;
   onMoveMonth: (months: number) => void;
 };
@@ -53,7 +53,6 @@ export const SimpleCalendar = React.memo(function SimpleCalendar({
   rowHeight,
   isCompact,
   date,
-  fontFamily,
   onSelectDate,
   onMoveMonth,
 }: SimpleCalendarProps) {
@@ -171,7 +170,6 @@ export const SimpleCalendar = React.memo(function SimpleCalendar({
                       <Text
                         style={[
                           styles.day,
-                          { fontFamily },
                           isPlanted && styles.plantedDay,
                           !isPlanted && !isEnabled && styles.disabled,
                         ]}
@@ -244,7 +242,7 @@ const styles = StyleSheet.create({
   },
   month: {
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: JUA_FONT,
     includeFontPadding: false,
     color: SOIL_INK_COLORS.main,
   },
@@ -255,8 +253,8 @@ const styles = StyleSheet.create({
     flex: 1,
     lineHeight: 22,
     textAlign: "center",
-    fontSize: 12.5,
-    fontWeight: "700",
+    fontSize: 13,
+    fontWeight: "500",
     includeFontPadding: false,
     color: SOIL_INK_COLORS.sub,
   },
@@ -284,6 +282,7 @@ const styles = StyleSheet.create({
     borderColor: FLAG_COLOR,
   },
   day: {
+    fontFamily: JUA_FONT,
     fontSize: 16,
     includeFontPadding: false,
     color: SOIL_INK_COLORS.main,

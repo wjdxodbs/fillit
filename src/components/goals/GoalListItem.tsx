@@ -10,6 +10,7 @@ import { MAX_FONT_SCALE } from "../../constants/fontScale";
 import { RED_INK_COLOR } from "../../constants/gardenPalette";
 import { useGoalProgress } from "../../hooks/goals/useGoalProgress";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
+import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTheme } from "../../stores/themeStore";
 import type { Theme } from "../../theme";
 import type { SavedDate } from "../../types";
@@ -25,9 +26,9 @@ import {
 
 const MENU_SIZE = 48;
 const TEXT_TOP = 15;
-const FIRST_LINE_HEIGHT = 24;
+const TITLE_LINE_HEIGHT = 25;
 
-const createStyles = (theme: Theme, ridgeTop: number, fontFamily?: string) =>
+const createStyles = (theme: Theme, ridgeTop: number) =>
   StyleSheet.create({
     pill: {
       position: "absolute",
@@ -38,14 +39,14 @@ const createStyles = (theme: Theme, ridgeTop: number, fontFamily?: string) =>
       boxShadow: "0 2px 6px rgba(26,43,58,0.16)",
     },
     pillPercent: {
-      fontFamily,
+      fontFamily: JUA_FONT,
       fontSize: 15.5,
       includeFontPadding: false,
       color: RED_INK_COLOR,
     },
     pillLabel: {
       fontSize: 13,
-      fontWeight: "800",
+      fontFamily: JUA_FONT,
       includeFontPadding: false,
       color: RED_INK_COLOR,
     },
@@ -58,15 +59,17 @@ const createStyles = (theme: Theme, ridgeTop: number, fontFamily?: string) =>
       // 오른쪽의 메뉴 표시를 피한다
       marginRight: 30,
       fontSize: 17.5,
-      fontWeight: "800",
+      lineHeight: TITLE_LINE_HEIGHT,
+      fontFamily: JUA_FONT,
       letterSpacing: -0.2,
       color: theme.goalInk,
     },
     details: {
       flexDirection: "row",
+      // 큰 글씨에서 좁으면 날짜를 끊지 않고 남은 날을 아래로 내린다
+      flexWrap: "wrap",
       alignItems: "flex-end",
-      justifyContent: "space-between",
-      gap: 12,
+      columnGap: 12,
     },
     date: {
       flexShrink: 1,
@@ -74,16 +77,17 @@ const createStyles = (theme: Theme, ridgeTop: number, fontFamily?: string) =>
       paddingBottom: 3,
       fontSize: 14,
       lineHeight: 20,
-      fontWeight: "600",
+      fontWeight: "500",
       color: theme.goalSubInk,
     },
     remaining: {
+      marginLeft: "auto",
       flexDirection: "row",
       alignItems: "baseline",
       gap: 3,
     },
     number: {
-      fontFamily,
+      fontFamily: JUA_FONT,
       fontSize: 30,
       includeFontPadding: false,
       color: theme.goalInk,
@@ -93,22 +97,15 @@ const createStyles = (theme: Theme, ridgeTop: number, fontFamily?: string) =>
       fontSize: 26,
     },
     unit: {
-      fontFamily,
+      fontFamily: JUA_FONT,
       fontSize: 14.5,
-      includeFontPadding: false,
-      color: theme.goalInk,
-    },
-    // Jua 글꼴 파일에 없는 글자다
-    waitingUnit: {
-      fontSize: 14,
-      fontWeight: "700",
       includeFontPadding: false,
       color: theme.goalInk,
     },
     menuIcon: {
       position: "absolute",
       // 글자의 첫 줄과 나란히 둔다
-      top: ridgeTop + TEXT_TOP + (FIRST_LINE_HEIGHT - MENU_SIZE) / 2,
+      top: ridgeTop + TEXT_TOP + (TITLE_LINE_HEIGHT - MENU_SIZE) / 2,
       right: 0,
       width: MENU_SIZE,
       height: MENU_SIZE,
@@ -126,7 +123,6 @@ type GoalListItemProps = {
   date: SceneDate;
   /** 능선 뒤로 비치는 앞 언덕의 색 */
   previousColor: string;
-  fontFamily?: string;
   onPress: (item: SavedDate) => void;
 };
 
@@ -138,14 +134,13 @@ export const GoalListItem = React.memo(function GoalListItem({
   todayStr,
   date,
   previousColor,
-  fontFamily,
   onPress,
 }: GoalListItemProps) {
   const { theme } = useTheme();
   const { ridgeTop } = getHillSize(index);
   const styles = useMemo(
-    () => createStyles(theme, ridgeTop, fontFamily),
-    [theme, ridgeTop, fontFamily],
+    () => createStyles(theme, ridgeTop),
+    [theme, ridgeTop],
   );
   const {
     totalDays,
@@ -221,10 +216,7 @@ export const GoalListItem = React.memo(function GoalListItem({
                     : daysToTarget}
               </Text>
               {status !== "today" && (
-                <Text
-                  style={status === "waiting" ? styles.waitingUnit : styles.unit}
-                  maxFontSizeMultiplier={MAX_FONT_SCALE}
-                >
+                <Text style={styles.unit}>
                   {status === "waiting" ? "일 뒤 시작" : "일 남음"}
                 </Text>
               )}

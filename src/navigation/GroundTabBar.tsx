@@ -20,6 +20,7 @@ import {
 import { MAX_FONT_SCALE } from "../constants/fontScale";
 import { SIGN_COLORS } from "../constants/gardenPalette";
 import { useHomeLayout } from "../hooks/useHomeLayout";
+import { JUA_FONT } from "../hooks/useJuaFont";
 import { useTodayStr } from "../hooks/useTodayStr";
 import { useTheme } from "../stores/themeStore";
 import { fromDateStr } from "../utils/dateUtils";
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
   },
   labelText: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: JUA_FONT,
     color: "#f1dfc8",
     includeFontPadding: false,
   },

@@ -24,7 +24,7 @@ import {
 import { useGoalProgress } from "../../hooks/goals/useGoalProgress";
 import { useBottomSheet } from "../../hooks/useBottomSheet";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
-import { useJuaFont } from "../../hooks/useJuaFont";
+import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTodayStr } from "../../hooks/useTodayStr";
 import { useGoalMenuStore } from "../../stores/goalMenuStore";
 import { useTheme } from "../../stores/themeStore";
@@ -111,7 +111,6 @@ export function GoalItemMenu({ goal, onEdit, onDelete }: GoalItemMenuProps) {
   const { isDark } = useTheme();
   const { width, height: screenHeight } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
-  const jua = { fontFamily: useJuaFont().fontFamily };
   const todayStr = useTodayStr();
   const { title, baseDate, targetDate } = goal;
   const {
@@ -214,7 +213,7 @@ export function GoalItemMenu({ goal, onEdit, onDelete }: GoalItemMenuProps) {
             </Text>
           ) : (
             <Text
-              style={[styles.pillPercent, jua]}
+              style={styles.pillPercent}
               maxFontSizeMultiplier={1}
               accessibilityLabel={`기간의 ${progressPercent}% 지남`}
             >
@@ -254,7 +253,7 @@ export function GoalItemMenu({ goal, onEdit, onDelete }: GoalItemMenuProps) {
                 />
                 {status === "today" && (
                   <Text
-                    style={[styles.number, styles.todayText, jua]}
+                    style={[styles.number, styles.todayText]}
                     maxFontSizeMultiplier={MAX_FONT_SCALE}
                   >
                     오늘
@@ -263,17 +262,13 @@ export function GoalItemMenu({ goal, onEdit, onDelete }: GoalItemMenuProps) {
                 {(status === "waiting" || status === "walking") && (
                   <View style={styles.remaining} accessible>
                     <Text
-                      style={[styles.number, jua]}
+                      style={styles.number}
                       maxFontSizeMultiplier={MAX_FONT_SCALE}
                     >
                       {status === "waiting" ? daysToStart : daysToTarget}
                     </Text>
                     <Text
-                      style={
-                        status === "waiting"
-                          ? styles.waitingUnit
-                          : [styles.unit, jua]
-                      }
+                      style={styles.unit}
                       maxFontSizeMultiplier={MAX_FONT_SCALE}
                     >
                       {status === "waiting" ? "일 뒤 시작" : "일 남음"}
@@ -349,13 +344,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#ffffff",
   },
   pillPercent: {
+    fontFamily: JUA_FONT,
     fontSize: 15.5,
     includeFontPadding: false,
     color: RED_INK_COLOR,
   },
   pillLabel: {
     fontSize: 13,
-    fontWeight: "800",
+    fontFamily: JUA_FONT,
     includeFontPadding: false,
     color: RED_INK_COLOR,
   },
@@ -366,7 +362,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     lineHeight: 26,
-    fontWeight: "800",
+    fontFamily: JUA_FONT,
     letterSpacing: -0.2,
     color: TEXT_COLOR,
   },
@@ -385,9 +381,9 @@ const styles = StyleSheet.create({
     paddingTop: 6,
   },
   periodText: {
-    fontSize: 14.5,
+    fontSize: 14,
     lineHeight: 20,
-    fontWeight: "600",
+    fontWeight: "500",
     color: SOIL_INK_COLORS.sub,
   },
   days: {
@@ -398,7 +394,7 @@ const styles = StyleSheet.create({
   daysText: {
     fontSize: 16,
     lineHeight: 22,
-    fontWeight: "800",
+    fontFamily: JUA_FONT,
     color: TEXT_COLOR,
   },
   remaining: {
@@ -407,6 +403,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   number: {
+    fontFamily: JUA_FONT,
     fontSize: 34,
     includeFontPadding: false,
     color: TEXT_COLOR,
@@ -416,14 +413,8 @@ const styles = StyleSheet.create({
     fontSize: 29.5,
   },
   unit: {
+    fontFamily: JUA_FONT,
     fontSize: 16,
-    includeFontPadding: false,
-    color: TEXT_COLOR,
-  },
-  // Jua 글꼴 파일에 없는 글자다
-  waitingUnit: {
-    fontSize: 16,
-    fontWeight: "700",
     includeFontPadding: false,
     color: TEXT_COLOR,
   },
@@ -465,7 +456,7 @@ const styles = StyleSheet.create({
   },
   stampText: {
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: JUA_FONT,
     includeFontPadding: false,
     color: RED_INK_COLOR,
   },

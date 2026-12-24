@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { SkiaPictureView } from "@shopify/react-native-skia";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
+import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTheme } from "../../stores/themeStore";
 import type { Theme } from "../../theme";
 import type { SavedDate } from "../../types";
@@ -36,13 +37,13 @@ const createStyles = (theme: Theme) =>
     },
     title: {
       fontSize: 16,
-      fontWeight: "700",
+      fontFamily: JUA_FONT,
       color: theme.goalInk,
     },
     date: {
       marginTop: 1,
       fontSize: 14,
-      fontWeight: "600",
+      fontWeight: "500",
       color: theme.goalSubInk,
     },
     menuIcon: {

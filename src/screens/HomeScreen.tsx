@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { HOME_SIDE_MARGIN, useHomeLayout } from "../hooks/useHomeLayout";
-import { useJuaFont } from "../hooks/useJuaFont";
 import { useTodayStr } from "../hooks/useTodayStr";
 import { useTheme } from "../stores/themeStore";
 import { GardenScene } from "../components/home/garden/GardenScene";
@@ -20,13 +19,12 @@ const MONTH_BAR_BOTTOM_GAP = 14;
 export function HomeScreen() {
   const { insets, frame, scale, tabBarTop, frameTop } = useHomeLayout();
   const { isDark } = useTheme();
-  const { fontFamily, isReady } = useJuaFont();
   const todayStr = useTodayStr();
   const { progress, dateLabel } = useMemo(() => {
     const today = fromDateStr(todayStr);
     return {
       progress: getYearProgress(today),
-      dateLabel: `${today.getMonth() + 1}월 ${today.getDate()}일 ${WEEKDAYS[today.getDay()]}요일`,
+      dateLabel: `${today.getFullYear()}년 ${today.getMonth() + 1}월 ${today.getDate()}일 ${WEEKDAYS[today.getDay()]}요일`,
     };
   }, [todayStr]);
 
@@ -50,38 +48,25 @@ export function HomeScreen() {
           height: frame.height / scale,
         }}
       />
-      {isReady && (
-        <>
-          <View
-            style={[styles.overlay, { top: insets.top, width: frameWidth }]}
-            pointerEvents="box-none"
-          >
-            <YearSummary
-              progress={progress}
-              dateLabel={dateLabel}
-              scale={scale}
-              fontFamily={fontFamily}
-            />
-          </View>
-          <View
-            style={[
-              styles.overlay,
-              {
-                top:
-                  tabBarTop - (MONTH_BAR_BOTTOM_GAP + MONTH_BAR_HEIGHT) * scale,
-                width: frameWidth - HOME_SIDE_MARGIN * 2 * scale,
-              },
-            ]}
-            pointerEvents="none"
-          >
-            <MonthBar
-              progress={progress}
-              scale={scale}
-              fontFamily={fontFamily}
-            />
-          </View>
-        </>
-      )}
+      <View
+        style={[styles.overlay, { top: insets.top, width: frameWidth }]}
+        pointerEvents="box-none"
+      >
+        <YearSummary progress={progress} dateLabel={dateLabel} scale={scale} />
+      </View>
+      <View
+        style={[
+          styles.overlay,
+          {
+            top:
+              tabBarTop - (MONTH_BAR_BOTTOM_GAP + MONTH_BAR_HEIGHT) * scale,
+            width: frameWidth - HOME_SIDE_MARGIN * 2 * scale,
+          },
+        ]}
+        pointerEvents="none"
+      >
+        <MonthBar progress={progress} scale={scale} />
+      </View>
     </View>
   );
 }

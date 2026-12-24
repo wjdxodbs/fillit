@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { CROP_COLORS } from "../../constants/gardenPalette";
+import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTheme } from "../../stores/themeStore";
 import type { Theme } from "../../theme";
 import { getMonthSpans, type YearProgress } from "../../utils/yearProgress";
@@ -10,7 +11,7 @@ import { clamp } from "./garden/random";
 export const MONTH_BAR_HEIGHT = 49;
 const MIN_FILL_WIDTH = 3;
 
-const createStyles = (theme: Theme, scale: number, fontFamily?: string) =>
+const createStyles = (theme: Theme, scale: number) =>
   StyleSheet.create({
     panel: {
       height: MONTH_BAR_HEIGHT * scale,
@@ -40,7 +41,7 @@ const createStyles = (theme: Theme, scale: number, fontFamily?: string) =>
     },
     label: {
       marginTop: 3 * scale,
-      fontFamily,
+      fontFamily: JUA_FONT,
       fontSize: 14 * scale,
       lineHeight: 17 * scale,
       includeFontPadding: false,
@@ -54,15 +55,14 @@ const createStyles = (theme: Theme, scale: number, fontFamily?: string) =>
 type MonthBarProps = {
   progress: YearProgress;
   scale: number;
-  fontFamily?: string;
 };
 
 /** 열두 달이 각각 얼마나 지났는지 보여주는 막대 */
-export function MonthBar({ progress, scale, fontFamily }: MonthBarProps) {
+export function MonthBar({ progress, scale }: MonthBarProps) {
   const { theme } = useTheme();
   const styles = useMemo(
-    () => createStyles(theme, scale, fontFamily),
-    [theme, scale, fontFamily],
+    () => createStyles(theme, scale),
+    [theme, scale],
   );
 
   return (

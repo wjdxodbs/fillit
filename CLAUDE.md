@@ -91,7 +91,7 @@ Colors drawn by Skia (sky, grass, crops by month, `HILL_RAMPS` for the goal hill
 
 **홈 텃밭** (`src/components/home/`)
 
-- [YearSummary.tsx](src/components/home/YearSummary.tsx), [MonthBar.tsx](src/components/home/MonthBar.tsx) — RN overlay; both take `scale` and a `fontFamily` (Jua subset).
+- [YearSummary.tsx](src/components/home/YearSummary.tsx), [MonthBar.tsx](src/components/home/MonthBar.tsx) — RN overlay; both take `scale`.
 - [garden/GardenScene.tsx](src/components/home/garden/GardenScene.tsx) — plays the intro on first mount, on date change and on tap, then stops after 6s. Respects reduce motion.
 - `garden/scene.ts` → `island.ts`, `backdrop.ts`, `plants.ts` — drawing code on top of the small helpers in `brush.ts`. Everything static is baked into images once (`bake`); a frame only moves those images. The sky has few shapes, so it is a recorded picture instead of a screen-sized image.
 - `garden/ground.ts` — the tab bar's ground, house and flag. A single static picture, so it is not baked. The theme sheet reuses its turf, hill and seasons.
@@ -102,7 +102,7 @@ Skia without `react-native-reanimated`:
 - [metro.config.js](metro.config.js) replaces Skia's video module with an empty one, because it calls Reanimated at import time.
 - Use `SkiaPictureView` with a picture from its first render, not `<Canvas>`. `<Canvas>` can make Skia draw on the JS thread and crash Android.
 
-`assets/fonts/Jua-Subset.ttf` holds only `0123456789.%지남음일오늘`. Text with other characters must not use it.
+`assets/fonts/Jua-Subset.ttf` holds only `0123456789.%지남음일오늘` and is only for the text Skia draws in `GardenScene`. Skia has no fallback font, so other characters would be missing. RN text uses the full `Jua-Regular.ttf`.
 
 **목표 domain**
 
@@ -127,7 +127,7 @@ Skia without `react-native-reanimated`:
 **공통** (`src/hooks/`)
 
 - [useTodayStr.ts](src/hooks/useTodayStr.ts) — `todayStr: "YYYY-MM-DD"`; refreshes on screen focus, on app foreground and at midnight.
-- [useJuaFont.ts](src/hooks/useJuaFont.ts) — loads the Jua subset; `fontFamily` stays `undefined` until it is ready or if it fails.
+- [useJuaFont.ts](src/hooks/useJuaFont.ts) — exports `JUA_FONT` for styles and loads the font. `AppContent` draws nothing until then, because text drawn earlier would keep the default font; the splash screen covers the wait.
 - [useReduceMotion.ts](src/hooks/useReduceMotion.ts) — reduce-motion setting; `null` until known.
 - [useSavedDates.ts](src/hooks/useSavedDates.ts) — goal CRUD + notifications.
 - [useBottomSheet.ts](src/hooks/useBottomSheet.ts) — open/close animation of a sheet that is mounted only while open; slides by the measured height.
@@ -191,6 +191,9 @@ After `npx expo prebuild --platform android`, the Kotlin file lands in the Andro
 - Before creating a new utility/component/hook, check if an equivalent already exists.
 - Always use `useTodayStr()` instead of `new Date()` directly in components — it refreshes on screen focus, on app foreground and at midnight.
 - `parseDateStr(str)` returns `month` as **0-indexed**. Pass it directly to `new Date(year, month, day)`.
+- Text sizes: 13 (labels, weekdays, captions), 14 (dates, hints, quick picks), 16 (buttons, input values), 20 (sheet and empty-state titles), 22 (screen title). Do not add sizes in between. Exceptions are the large numbers with their units, the scaled home, the widget and its setup screen, and text fitted to a drawing or a fixed height (bubbles, signs, the 17.5 goal title in the list).
+- Two fonts, split by role and not by size: `fontFamily: JUA_FONT` (titles, goal names, buttons, numbers with their units, input values, signs and bubbles, the date at the top of Home, anything emphasized) and the phone's default font with `fontWeight: "500"` (other dates, labels, weekdays, hints). Do not add a third font, and do not mix the two inside one phrase. Never set `fontWeight` together with `JUA_FONT`: Jua has one weight, and Android falls back to the default font for 700. Characters missing from Jua (rare syllables, hanja, emoji) come from the default font. The widget and its setup screen use only the default font.
+- New spacing is a multiple of 4; 2 and 6 only for small gaps. Existing values often fit a drawing or a height calculation, so do not round them.
 - Do not add `useMemo`, `useCallback`, or `React.memo` preemptively. Use only for expensive computation, stable refs required by a memoized child, or `FlatList` items.
 - Notification scheduling is handled automatically inside `useSavedDates`. Do not call notification functions directly from screens or components.
 - The app does not ask for the exact alarm permission on purpose. Without it, reminders come between 9 and 10, or later in Doze.

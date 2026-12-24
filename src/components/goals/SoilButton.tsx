@@ -10,8 +10,9 @@ import {
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { SHEET_MAX_FONT_SCALE } from "../../constants/fontScale";
+import { JUA_FONT } from "../../hooks/useJuaFont";
 
-const BUTTON_DEPTH = 5;
+export const BUTTON_DEPTH = 5;
 
 type SoilButtonProps = {
   icon?: React.ComponentProps<typeof Ionicons>["name"];
@@ -94,8 +95,8 @@ const styles = StyleSheet.create({
     transform: [{ translateY: BUTTON_DEPTH - 1 }],
   },
   label: {
-    fontSize: 17,
-    fontWeight: "800",
+    fontSize: 16,
+    fontFamily: JUA_FONT,
     includeFontPadding: false,
   },
 });

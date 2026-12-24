@@ -15,7 +15,7 @@ import {
 } from "react-native-safe-area-context";
 import { useTodayStr } from "../hooks/useTodayStr";
 import { HOME_SIDE_MARGIN, TAB_BAR_SPACE } from "../hooks/useHomeLayout";
-import { useJuaFont } from "../hooks/useJuaFont";
+import { JUA_FONT } from "../hooks/useJuaFont";
 import { useGoalFormStore } from "../stores/goalFormStore";
 import { useGoalMenuStore } from "../stores/goalMenuStore";
 import { useTheme } from "../stores/themeStore";
@@ -53,7 +53,7 @@ const ARRIVED_PREVIEW_COUNT = 3;
 // 언덕 다섯이면 폰 화면이 찬다. 목표가 그보다 많으면 이만큼만 먼저 그려 목록이 빨리 뜨게 한다
 const SCREENFUL_HILLS = 5;
 
-const createStyles = (theme: Theme, fontFamily?: string) =>
+const createStyles = (theme: Theme) =>
   StyleSheet.create({
     container: {
       flex: 1,
@@ -76,12 +76,12 @@ const createStyles = (theme: Theme, fontFamily?: string) =>
     },
     headerTitle: {
       fontSize: 22,
-      fontWeight: "800",
+      fontFamily: JUA_FONT,
       color: theme.homeInk,
       letterSpacing: -0.3,
     },
     headerCount: {
-      fontFamily,
+      fontFamily: JUA_FONT,
       fontSize: 19,
       includeFontPadding: false,
       color: theme.homeInk,
@@ -121,11 +121,11 @@ const createStyles = (theme: Theme, fontFamily?: string) =>
     },
     arrivedTitle: {
       fontSize: 16,
-      fontWeight: "800",
+      fontFamily: JUA_FONT,
       color: theme.goalInk,
     },
     arrivedCount: {
-      fontFamily,
+      fontFamily: JUA_FONT,
       fontSize: 16,
       includeFontPadding: false,
       color: theme.goalInk,
@@ -139,7 +139,7 @@ const createStyles = (theme: Theme, fontFamily?: string) =>
     },
     moreText: {
       fontSize: 14,
-      fontWeight: "700",
+      fontFamily: JUA_FONT,
       color: theme.goalInk,
     },
     footer: {
@@ -163,11 +163,7 @@ type GoalSection = {
 
 export function DatesListScreen() {
   const { theme, isDark } = useTheme();
-  const { fontFamily } = useJuaFont();
-  const styles = useMemo(
-    () => createStyles(theme, fontFamily),
-    [theme, fontFamily],
-  );
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
   const { width } = useSafeAreaFrame();
   const { dates, loading, add, update, remove } = useSavedDates();
@@ -286,7 +282,6 @@ export function DatesListScreen() {
         todayStr={todayStr}
         date={sceneDate}
         previousColor={index ? hillColors[index - 1].bottom : skyColor}
-        fontFamily={fontFamily}
         onPress={handleGoalPress}
       />
     ) : (

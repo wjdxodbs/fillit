@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MAX_FONT_SCALE } from "../../constants/fontScale";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
+import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTheme } from "../../stores/themeStore";
 import type { Theme } from "../../theme";
 import type { YearProgress } from "../../utils/yearProgress";
@@ -10,7 +11,7 @@ import { ThemeSelector } from "../ThemeSelector";
 const BUTTON_HEIGHT = 48;
 const MIN_TOUCH_HEIGHT = 48;
 
-const createStyles = (theme: Theme, scale: number, fontFamily?: string) =>
+const createStyles = (theme: Theme, scale: number) =>
   StyleSheet.create({
     header: {
       height: 48 * scale,
@@ -23,15 +24,7 @@ const createStyles = (theme: Theme, scale: number, fontFamily?: string) =>
     },
     date: {
       fontSize: 16 * scale,
-      fontWeight: "700",
-      color: theme.homeInk,
-    },
-    dayOfYear: {
-      marginTop: 6 * scale,
-      marginLeft: HOME_SIDE_MARGIN * scale,
-      fontSize: 15 * scale,
-      lineHeight: 20 * scale,
-      fontWeight: "600",
+      fontFamily: JUA_FONT,
       color: theme.homeInk,
     },
     percent: {
@@ -39,7 +32,7 @@ const createStyles = (theme: Theme, scale: number, fontFamily?: string) =>
       marginLeft: 18 * scale,
     },
     percentText: {
-      fontFamily,
+      fontFamily: JUA_FONT,
       fontSize: 86 * scale,
       lineHeight: 94 * scale,
       includeFontPadding: false,
@@ -72,11 +65,11 @@ const createStyles = (theme: Theme, scale: number, fontFamily?: string) =>
     },
     buttonLabel: {
       fontSize: 15 * scale,
-      fontWeight: "600",
+      fontWeight: "500",
       color: theme.homeInk,
     },
     buttonValue: {
-      fontFamily,
+      fontFamily: JUA_FONT,
       fontSize: 24 * scale,
       includeFontPadding: false,
       color: theme.homeInk,
@@ -90,20 +83,14 @@ type YearSummaryProps = {
   progress: YearProgress;
   dateLabel: string;
   scale: number;
-  fontFamily?: string;
 };
 
 /** 날짜, 퍼센트, 지난 날과 남은 날. 숫자나 버튼을 누르면 지남과 남음이 바뀐다. */
-export function YearSummary({
-  progress,
-  dateLabel,
-  scale,
-  fontFamily,
-}: YearSummaryProps) {
+export function YearSummary({ progress, dateLabel, scale }: YearSummaryProps) {
   const { theme } = useTheme();
   const styles = useMemo(
-    () => createStyles(theme, scale, fontFamily),
-    [theme, scale, fontFamily],
+    () => createStyles(theme, scale),
+    [theme, scale],
   );
   const [showsRemaining, setShowsRemaining] = useState(false);
 
@@ -128,9 +115,6 @@ export function YearSummary({
         </Text>
         <ThemeSelector size={48 * scale} />
       </View>
-      <Text style={styles.dayOfYear} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-        오늘은 {progress.year}년의 {progress.day}번째 날
-      </Text>
       <Pressable
         style={styles.percent}
         onPress={() => setShowsRemaining((shows) => !shows)}

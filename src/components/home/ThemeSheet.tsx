@@ -14,6 +14,7 @@ import {
 import { SHEET_MAX_FONT_SCALE } from "../../constants/fontScale";
 import { SIGN_COLORS, SOIL_INK_COLORS } from "../../constants/gardenPalette";
 import { useBottomSheet } from "../../hooks/useBottomSheet";
+import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTodayStr } from "../../hooks/useTodayStr";
 import { useThemeSheetStore } from "../../stores/themeSheetStore";
 import { useTheme, type ThemeMode } from "../../stores/themeStore";
@@ -205,8 +206,9 @@ const styles = StyleSheet.create({
     right: 0,
   },
   titleText: {
-    fontSize: 18,
-    fontWeight: "700",
+    fontSize: 20,
+    fontFamily: JUA_FONT,
+    letterSpacing: -0.2,
     color: SOIL_INK_COLORS.main,
     includeFontPadding: false,
   },
@@ -224,7 +226,7 @@ const styles = StyleSheet.create({
   },
   labelText: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: JUA_FONT,
     color: "#fbeed9",
     includeFontPadding: false,
   },
@@ -232,8 +234,8 @@ const styles = StyleSheet.create({
     color: SIGN_COLORS.ink,
   },
   caption: {
-    fontSize: 12.5,
-    fontWeight: "600",
+    fontSize: 13,
+    fontWeight: "500",
     color: SOIL_INK_COLORS.sub,
     includeFontPadding: false,
   },
