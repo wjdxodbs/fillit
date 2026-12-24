@@ -1,13 +1,20 @@
 const widgetConfig = {
+  // 위젯은 앱이 불러온 글꼴을 쓰지 못해 네이티브 앱에도 넣는다
+  fonts: ["./assets/fonts/Jua-Regular.ttf"],
   widgets: [
     {
       name: "FillitGrass",
-      label: "잔디 (Fillit)",
-      description: "1년 잔디 또는 목표일 잔디",
-      minWidth: "360dp",
-      minHeight: "110dp",
+      label: "정원 (Fillit)",
+      description: "올해의 밭이나 목표까지 가는 길",
+      // 홈 화면의 칸을 다 합친 너비가 이보다 좁으면 위젯 목록에 나오지 않는다
+      minWidth: "250dp",
+      // 한 줄까지 줄일 수 있는 높이. 런처가 가로 화면의 낮은 줄(63dp쯤)로도 따지므로 그보다 작아야 한다.
+      // 처음 크기는 아래의 칸 수로 정해진다(Android 12부터)
+      minHeight: "40dp",
       targetCellWidth: 4,
       targetCellHeight: 2,
+      // 더 높으면 빈 흙과 하늘만 늘어난다. 런처가 칸 단위로 올림하므로 대개 두 줄에서 멈춘다
+      maxResizeHeight: "180dp",
       resizeMode: "horizontal|vertical",
       updatePeriodMillis: 0,
       widgetFeatures: "reconfigurable",

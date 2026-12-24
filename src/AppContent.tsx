@@ -3,15 +3,13 @@ import { View } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
-import { requestWidgetUpdate } from "react-native-android-widget";
 import { useJuaFont } from "./hooks/useJuaFont";
 import { useGoalFormStore } from "./stores/goalFormStore";
 import { useGoalMenuStore } from "./stores/goalMenuStore";
 import { useThemeSheetStore } from "./stores/themeSheetStore";
 import { useTheme } from "./stores/themeStore";
 import { setupNotificationChannel, requestNotificationPermission } from "./utils/notifications";
-import { getWidgetDataForConfig } from "./widgets/widgetDataHelpers";
-import { renderFillitWidget } from "./widgets/widget-task-handler";
+import { updateFillitWidgets } from "./widgets/widget-task-handler";
 import { AddEditGoalModal } from "./components/goals/AddEditGoalModal";
 import { GoalItemMenu } from "./components/goals/GoalItemMenu";
 import { ThemeSheet } from "./components/home/ThemeSheet";
@@ -91,17 +89,9 @@ export function AppContent() {
   );
 
   useEffect(() => {
-    if (process.env.EXPO_OS === "android") {
-      requestWidgetUpdate({
-        widgetName: "FillitGrass",
-        renderWidget: async (widgetInfo) => {
-          const data = await getWidgetDataForConfig(widgetInfo.widgetId);
-          return renderFillitWidget(data);
-        },
-      }).catch(() => {
-        // 위젯이 없으면 무시
-      });
-    }
+    updateFillitWidgets().catch(() => {
+      // 그리지 못하면 이전 그림이 남고 자정에 다시 그린다. Expo Go에는 위젯이 없다
+    });
   }, []);
 
   // 먼저 그린 글자는 글꼴이 준비돼도 바뀌지 않는다. 그동안은 스플래시가 화면을 덮고 있다

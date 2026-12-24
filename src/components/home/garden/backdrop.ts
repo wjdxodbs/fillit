@@ -15,6 +15,7 @@ import {
   type Brush,
   type PixelGrid,
   type Point,
+  type Shapes,
 } from "./brush";
 import { FRAME_WIDTH } from "./island";
 import { SEASON_END, drawSeasonTree } from "./plants";
@@ -29,7 +30,7 @@ export type Viewport = {
 };
 
 /** 기준 반지름은 27이다 */
-export function drawSun(b: Brush, x: number, y: number, hasHalo = true) {
+export function drawSun(b: Shapes, x: number, y: number, hasHalo = true) {
   if (hasHalo) {
     b.circle(x, y, 56, "rgba(255,255,255,0.28)");
     b.circle(x, y, 40, "rgba(255,250,220,0.5)");
@@ -39,7 +40,7 @@ export function drawSun(b: Brush, x: number, y: number, hasHalo = true) {
 
 /** 기준 반지름은 25다 */
 export function drawMoon(
-  b: Brush,
+  b: Shapes,
   x: number,
   y: number,
   scale = 1,
@@ -347,7 +348,7 @@ const PETAL_COLORS = ["#ff9fc0", "#ffd0df"];
 const LEAF_COLORS = ["#e4602a", "#f5a53a", "#b8341a"];
 
 export function drawParticles(
-  b: Brush,
+  b: Shapes,
   viewport: Pick<Viewport, "left" | "width">,
   progress: number,
   seconds: number,

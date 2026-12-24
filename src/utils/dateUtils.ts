@@ -79,11 +79,6 @@ export function formatDateComponents(
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-/** "YYYY-MM-DD", "YYYY-MM-DD" → "YYYY년 M월 D일 ~ YYYY년 M월 D일" */
-export function formatDateRange(baseDate: string, targetDate: string): string {
-  return `${formatDate(baseDate)} ~ ${formatDate(targetDate)}`;
-}
-
 /** "YYYY-MM-DD" → "YYYY년 M월 D일" */
 export function formatDate(dateStr: string): string {
   const { year, month, day } = parseDateStr(dateStr);

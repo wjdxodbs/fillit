@@ -19,6 +19,33 @@ export type Point = [number, number];
 
 export type Tint = { color: string; amount: number };
 
+/** 화면(Skia)과 위젯(SVG)에 함께 쓰는 그림이 기대는 함수들 */
+export type Shapes = {
+  canvas: Pick<SkCanvas, "save" | "restore" | "translate" | "scale">;
+  circle(x: number, y: number, r: number, color: string): void;
+  oval(
+    x: number,
+    y: number,
+    rx: number,
+    ry: number,
+    color: string,
+    radians?: number,
+  ): void;
+  poly(points: Point[], color: string): void;
+  line(points: Point[], color: string, width: number): void;
+  roundRect(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    radius: number,
+    color: string,
+  ): void;
+  glow(x: number, y: number, radius: number, from: string, to: string): void;
+  /** 같은 곳에 그리되 모든 불투명 색에 tint를 섞는다 */
+  tinted(tint?: Tint): Shapes;
+};
+
 const colorCache = new Map<string, SkColor>();
 
 function parseColor(color: string): SkColor {
@@ -61,6 +88,8 @@ export function createBrush(canvas: SkCanvas, tint?: Tint) {
 
   return {
     canvas,
+
+    tinted: (nextTint?: Tint): Shapes => createBrush(canvas, nextTint),
 
     circle(x: number, y: number, r: number, color: string) {
       canvas.drawCircle(x, y, r, filled(color));
@@ -150,7 +179,7 @@ export function record(
 
 /** 원점에 그리는 그림을 (x, y)로 옮기고 크기를 바꿔 그린다 */
 export function drawAt(
-  b: Brush,
+  b: Shapes,
   x: number,
   y: number,
   scale: number,

@@ -18,6 +18,12 @@ function migrateSavedDates(raw: Record<string, unknown>[]): SavedDate[] {
 
 async function backupCorrupted(raw: string): Promise<void> {
   try {
+    // 위젯을 그릴 때마다 읽으므로 같은 내용을 거듭 남기지 않는다
+    const keys = (await AsyncStorage.getAllKeys()).filter((key) =>
+      key.startsWith(BACKUP_KEY_PREFIX),
+    );
+    const backups = await AsyncStorage.multiGet(keys);
+    if (backups.some(([, value]) => value === raw)) return;
     await AsyncStorage.setItem(`${BACKUP_KEY_PREFIX}${Date.now()}`, raw);
   } catch {
     // 백업 실패해도 원본 복구는 중요하지 않음 - 조용히 무시

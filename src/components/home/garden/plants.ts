@@ -1,11 +1,11 @@
-import type { Brush, Point } from "./brush";
+import type { Point, Shapes } from "./brush";
 
 const TAU = Math.PI * 2;
 
 /** 원점(칸 윗면의 중심)에 작물 하나를 그린다. seed로 같은 달 안에서 모양을 바꾼다 */
-type DrawPlant = (b: Brush, seed: number) => void;
+type DrawPlant = (b: Shapes, seed: number) => void;
 
-function drawTrunk(b: Brush, height: number) {
+function drawTrunk(b: Shapes, height: number) {
   b.line(
     [
       [0, 0],
@@ -17,7 +17,7 @@ function drawTrunk(b: Brush, height: number) {
 }
 
 function drawBloom(
-  b: Brush,
+  b: Shapes,
   x: number,
   y: number,
   r: number,
@@ -37,7 +37,7 @@ function drawBloom(
   b.circle(x, y, r * 0.4, eye);
 }
 
-function drawFir(b: Brush) {
+function drawFir(b: Shapes) {
   drawTrunk(b, 5);
   const layers: [number, number, string][] = [
     [9.5, 0, "#176844"],
@@ -64,7 +64,7 @@ function drawFir(b: Brush) {
   });
 }
 
-function drawChristmasTree(b: Brush) {
+function drawChristmasTree(b: Shapes) {
   drawFir(b);
   b.circle(-5, -6, 1.5, "#ff4d5e");
   b.circle(4, -7, 1.5, "#ffd23f");
@@ -73,7 +73,7 @@ function drawChristmasTree(b: Brush) {
   drawBloom(b, 0, -26, 3.4, "#ffc933", "#fff2b8");
 }
 
-function drawRoundTree(b: Brush, left: string, right: string, top: string) {
+function drawRoundTree(b: Shapes, left: string, right: string, top: string) {
   drawTrunk(b, 8);
   b.circle(-5, -10, 5.6, left);
   b.circle(5, -10, 5.6, right);
@@ -81,7 +81,7 @@ function drawRoundTree(b: Brush, left: string, right: string, top: string) {
   b.circle(-2, -17, 2, "rgba(255,255,255,0.35)");
 }
 
-function drawSnowdrop(b: Brush) {
+function drawSnowdrop(b: Shapes) {
   b.line(
     [
       [-3, 0],
@@ -104,7 +104,7 @@ function drawSnowdrop(b: Brush) {
   b.circle(4, -6.5, 1, "#7bc88f");
 }
 
-function drawSnowman(b: Brush) {
+function drawSnowman(b: Shapes) {
   b.circle(0, -4, 6, "#ffffff");
   b.circle(0, -12, 4.4, "#ffffff");
   b.poly(
@@ -131,7 +131,7 @@ function drawSnowman(b: Brush) {
 
 const TULIP_COLORS = ["#ff4f6b", "#ffd23f", "#b66bff", "#ff8f3d"];
 
-function drawTulips(b: Brush, seed: number) {
+function drawTulips(b: Shapes, seed: number) {
   const heads: Point[] = [
     [-5, -7],
     [4, -6],
@@ -161,7 +161,7 @@ function drawTulips(b: Brush, seed: number) {
   });
 }
 
-function drawRoseBush(b: Brush, seed: number) {
+function drawRoseBush(b: Shapes, seed: number) {
   b.circle(-4, -4, 5, "#2a9344");
   b.circle(4, -4, 5, "#238239");
   b.circle(0, -8, 5.5, "#36a552");
@@ -175,7 +175,7 @@ function drawRoseBush(b: Brush, seed: number) {
   );
 }
 
-function drawStrawberry(b: Brush) {
+function drawStrawberry(b: Shapes) {
   const leaves: Point[] = [
     [-4, -3],
     [4, -3],
@@ -190,7 +190,7 @@ function drawStrawberry(b: Brush) {
   b.circle(1, -1.5, 1.8, "#e8304a");
 }
 
-function drawWatermelon(b: Brush) {
+function drawWatermelon(b: Shapes) {
   b.oval(0, -5.5, 8, 6.3, "#178040");
   [-4.5, 0, 4.5].forEach((x) =>
     b.line(
@@ -214,7 +214,7 @@ function drawWatermelon(b: Brush) {
   b.oval(-3, -8, 1.5, 1, "rgba(255,255,255,0.6)");
 }
 
-function drawSunflower(b: Brush) {
+function drawSunflower(b: Shapes) {
   b.line(
     [
       [0, 0],
@@ -228,7 +228,7 @@ function drawSunflower(b: Brush) {
   drawBloom(b, 0, -17, 8, "#ffc81f", "#5a2c0c", 9);
 }
 
-function drawWheat(b: Brush) {
+function drawWheat(b: Shapes) {
   [-4, 0, 4].forEach((x, i) => {
     const lift = (i % 2) * 3;
     b.line(
@@ -251,7 +251,7 @@ function drawWheat(b: Brush) {
   });
 }
 
-function drawPumpkin(b: Brush) {
+function drawPumpkin(b: Shapes) {
   b.oval(-4.5, -5, 4.6, 5.2, "#f07818");
   b.oval(4.5, -5, 4.6, 5.2, "#e0670f");
   b.oval(0, -5, 4.6, 5.2, "#ff9630");
@@ -298,7 +298,7 @@ export const SEASON_END = {
 };
 
 /** 곁섬에 서 있는 나무. 한 해의 진행률(0~1)에 따라 바뀐다 */
-export function drawSeasonTree(b: Brush, progress: number) {
+export function drawSeasonTree(b: Shapes, progress: number) {
   if (progress <= SEASON_END.winter || progress > SEASON_END.autumn) {
     return drawFir(b);
   }

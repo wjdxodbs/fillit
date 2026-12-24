@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SavedDate } from "../types";
 import { scheduleGoalReminder, cancelGoalReminder, rescheduleAllReminders } from "../utils/notifications";
-import { resetWidgetsForGoal } from "../widgets/widget-task-handler";
+import { updateFillitWidgets } from "../widgets/widget-task-handler";
 import { readSavedDates, writeSavedDates } from "../utils/savedDatesStorage";
 
 function generateId(): string {
@@ -65,6 +65,7 @@ export function useSavedDates() {
     datesRef.current = next;
     setDates(next);
     scheduleGoalReminder({ id, title, baseDate, targetDate }).catch(() => {});
+    updateFillitWidgets().catch(() => {});
   }, [readCurrent]);
 
   const remove = useCallback(async (id: string) => {
@@ -78,7 +79,7 @@ export function useSavedDates() {
     datesRef.current = next;
     setDates(next);
     cancelGoalReminder(id).catch(() => {});
-    resetWidgetsForGoal(id).catch(() => {});
+    updateFillitWidgets().catch(() => {});
   }, [readCurrent]);
 
   return { dates, loading, add, update, remove };

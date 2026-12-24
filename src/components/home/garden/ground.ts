@@ -10,7 +10,14 @@ import {
   rampColor,
 } from "../../../constants/gardenPalette";
 import { drawHouse, drawHouseWindow } from "./backdrop";
-import { createBrush, drawAt, record, type Brush, type Point } from "./brush";
+import {
+  createBrush,
+  drawAt,
+  record,
+  type Brush,
+  type Point,
+  type Shapes,
+} from "./brush";
 import { NIGHT_TINT, tintNight } from "./island";
 import { MONTH_PLANTS, SEASON_END } from "./plants";
 import { clamp } from "./random";
@@ -202,7 +209,7 @@ const GOAL_FLAG_COLORS = {
   dark: { pole: "#e8b57a", top: "#ff8a9f", bottom: "#e8637f" },
 };
 
-export function drawGoalFlag(b: Brush, isDark: boolean) {
+export function drawGoalFlag(b: Shapes, isDark: boolean) {
   const { pole, top, bottom } = GOAL_FLAG_COLORS[isDark ? "dark" : "light"];
   b.line(
     [

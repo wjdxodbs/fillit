@@ -1,173 +1,439 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
-  ActivityIndicator,
-  type LayoutChangeEvent,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
-  useWindowDimensions,
 } from "react-native";
-import { type WidgetConfigurationScreenProps } from "react-native-android-widget";
-import type { SavedDate } from "../types";
+import type { SkPicture } from "@shopify/react-native-skia";
+import { LinearGradient } from "expo-linear-gradient";
+import { StatusBar } from "expo-status-bar";
+import type { WidgetConfigurationScreenProps } from "react-native-android-widget";
+import {
+  SafeAreaProvider,
+  useSafeAreaFrame,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import { StaticPicture } from "../components/common/StaticPicture";
+import { SoilButton } from "../components/goals/SoilButton";
+import {
+  BADGE_SIZE,
+  createBadgePicture,
+  getSkyColor,
+} from "../components/goals/scene/hills";
+import { tintNight } from "../components/home/garden/island";
+import { MAX_FONT_SCALE, SHEET_MAX_FONT_SCALE } from "../constants/fontScale";
+import {
+  DEEP_SOIL_COLORS,
+  RED_INK_COLOR,
+  SIGN_COLORS,
+  SOIL_BUTTON_COLORS,
+  SOIL_INK_COLORS,
+  TODAY_COLOR,
+} from "../constants/gardenPalette";
+import { HOME_SIDE_MARGIN } from "../hooks/useHomeLayout";
+import { JUA_FONT, useJuaFont } from "../hooks/useJuaFont";
 import { useSavedDates } from "../hooks/useSavedDates";
-import { formatDateRange } from "../utils/dateUtils";
-import { darkTheme as theme } from "../theme";
+import { useTheme } from "../stores/themeStore";
+import { fromDateStr, parseDateStr, toDateStr } from "../utils/dateUtils";
+import { getYearProgress } from "../utils/yearProgress";
+import {
+  SETUP_HEADROOM,
+  SETUP_TURF_HEIGHT,
+  YEAR_BADGE_SIZE,
+  createSetupGroundPicture,
+  createSetupSkyPicture,
+  createYearBadgePicture,
+} from "./setupPictures";
 import { useWidgetConfiguration } from "./useWidgetConfiguration";
+import {
+  getGoalWidgetData,
+  getYearTexts,
+  type WidgetTexts,
+} from "./widgetDataHelpers";
 
-const MIN_VALID_WIDTH = 200;
+const CARD_DEPTH = 5;
+const CARD_DETAIL_INK = "#6b4a2c";
+const LIST_FADE_HEIGHT = 24;
 
-export function WidgetConfigurationScreen({
+type OptionCardProps = {
+  texts: WidgetTexts;
+  detail: string;
+  picture: SkPicture;
+  pictureSize: { width: number; height: number };
+  /** 다시 설정하는 위젯이 지금 보여주는 것 */
+  isCurrent: boolean;
+  onPress: () => void;
+};
+
+function OptionCard({
+  texts,
+  detail,
+  picture,
+  pictureSize,
+  isCurrent,
+  onPress,
+}: OptionCardProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={
+        isCurrent ? `${texts.spoken}, 지금 표시 중` : texts.spoken
+      }
+      accessibilityState={{ selected: isCurrent }}
+      style={styles.card}
+    >
+      {({ pressed }) => (
+        <View
+          style={[
+            styles.cardFace,
+            isCurrent && styles.currentFace,
+            pressed && styles.pressedFace,
+          ]}
+        >
+          <View style={styles.badge}>
+            <StaticPicture style={pictureSize} picture={picture} />
+          </View>
+          <View style={styles.cardTexts}>
+            <View style={styles.cardTitleRow}>
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                style={styles.cardTitle}
+              >
+                {texts.title}
+              </Text>
+              {isCurrent && (
+                <View style={styles.currentSign}>
+                  <Text maxFontSizeMultiplier={1} style={styles.currentText}>
+                    지금 표시 중
+                  </Text>
+                </View>
+              )}
+            </View>
+            <Text
+              maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+              style={styles.cardDetail}
+            >
+              {detail}
+            </Text>
+          </View>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+function SetupScreen({
   widgetInfo,
-  renderWidget,
   setResult,
-}: WidgetConfigurationScreenProps) {
-  const { width: windowWidth } = useWindowDimensions();
-  const effectiveWidth = windowWidth >= MIN_VALID_WIDTH ? windowWidth : 360;
-  const [layoutWidth, setLayoutWidth] = useState<number | null>(null);
-  const { dates: savedDates, loading } = useSavedDates();
-  const { finishWith } = useWidgetConfiguration({ widgetInfo, renderWidget, setResult });
+}: Pick<WidgetConfigurationScreenProps, "widgetInfo" | "setResult">) {
+  const { theme, isDark } = useTheme();
+  const { width } = useSafeAreaFrame();
+  const insets = useSafeAreaInsets();
+  const isFontReady = useJuaFont();
+  const { dates, loading } = useSavedDates();
+  const { current, finishWith } = useWidgetConfiguration({
+    widgetInfo,
+    setResult,
+  });
+  // 내비게이션 밖이라 useTodayStr를 쓸 수 없다. 잠깐 열었다 닫는 화면이라 열 때의 날짜로 충분하다
+  const [todayStr] = useState(() => toDateStr(new Date()));
 
-  const width = layoutWidth ?? effectiveWidth;
+  const progress = getYearProgress(fromDateStr(todayStr));
+  const yearTexts = getYearTexts(progress);
+  const date = useMemo(
+    () => ({ yearRatio: progress.ratio, isDark }),
+    [progress.ratio, isDark],
+  );
+  const groundPicture = useMemo(
+    () => createSetupGroundPicture(width, date),
+    [width, date],
+  );
+  const skyPicture = useMemo(
+    () => createSetupSkyPicture(width, date),
+    [width, date],
+  );
+  const yearPicture = useMemo(createYearBadgePicture, []);
+  const flagPicture = useMemo(() => createBadgePicture(NaN, date), [date]);
 
-  const handleLayout = (e: LayoutChangeEvent) => {
-    const w = e.nativeEvent.layout.width;
-    if (w >= MIN_VALID_WIDTH) setLayoutWidth(w);
-  };
+  const night = (color: string) => tintNight(color, isDark);
+  const soilTop = night(DEEP_SOIL_COLORS.top);
+  const soilBottom = night(DEEP_SOIL_COLORS.bottom);
 
-  const year = new Date().getFullYear();
-  const yearTitle = `${year}년`;
-  const yearSubtitle = `${year}년 1월 1일 ~ ${year}년 12월 31일`;
-  const containerStyle = [styles.container, { width, maxWidth: width }];
-
-  if (loading) {
-    return (
-      <View style={containerStyle} onLayout={handleLayout}>
-        <ActivityIndicator size="large" color={theme.grassFilled} />
-      </View>
-    );
-  }
+  const currentId = current?.mode === "date" ? current.id : null;
+  const goals = useMemo(
+    () =>
+      dates
+        .map((goal) => ({ goal, data: getGoalWidgetData(goal, todayStr) }))
+        // 도착한 목표는 지금 보여주고 있을 때만 남긴다
+        .filter(
+          ({ goal, data }) =>
+            !data.isBroken &&
+            (data.status !== "arrived" || goal.id === currentId),
+        )
+        .sort((a, b) => a.goal.targetDate.localeCompare(b.goal.targetDate))
+        .map(({ goal, data }) => ({
+          id: goal.id,
+          texts: data.texts,
+          // 도착한 목표의 설명에는 이미 다 적혀 있다
+          detail:
+            data.status === "arrived"
+              ? data.texts.detail
+              : `${data.texts.detail} · ${data.texts.number}${data.texts.unit ?? ""}`,
+          picture: createBadgePicture(parseDateStr(goal.targetDate).month, date),
+        })),
+    [dates, todayStr, currentId, date],
+  );
+  // 보여주던 목표가 지워졌으면 위젯은 올해를 보여주고 있다
+  const showsYear =
+    current != null && !dates.some(({ id }) => id === currentId);
+  const isReady = isFontReady && !loading && current !== undefined;
 
   return (
-    <View style={containerStyle} onLayout={handleLayout}>
-      <ScrollView
-        style={[styles.scroll, { width }]}
-        contentContainerStyle={[styles.scrollContent, { width: width - 40 }]}
-        showsVerticalScrollIndicator={false}
+    <View style={[styles.screen, { backgroundColor: soilBottom }]}>
+      <StatusBar style={isDark ? "light" : "dark"} />
+      <LinearGradient
+        colors={[getSkyColor("top", date), getSkyColor("bottom", date)]}
+        style={{ paddingTop: insets.top }}
       >
-        <Text style={styles.header}>위젯에 표시할 항목을 선택하세요</Text>
-
-        <TouchableOpacity
-          style={styles.option}
-          onPress={() => finishWith({ mode: "year" })}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.optionTitle}>{yearTitle}</Text>
-          <Text style={styles.optionSubtitle}>{yearSubtitle}</Text>
-          <Text style={styles.optionHint}>365일 (올해)</Text>
-        </TouchableOpacity>
-
-        <Text style={styles.sectionTitle}>등록된 목표일</Text>
-        {savedDates.length === 0 ? (
-          <Text style={styles.empty}>등록된 날짜가 없습니다.</Text>
-        ) : (
-          savedDates.map((item: SavedDate) => (
-            <TouchableOpacity
-              key={item.id}
-              style={styles.option}
-              onPress={() =>
-                finishWith({
-                  mode: "date",
-                  id: item.id,
-                  title: item.title,
-                  baseDate: item.baseDate,
-                  targetDate: item.targetDate,
-                })
-              }
-              activeOpacity={0.7}
+        <View style={styles.header}>
+          <StaticPicture style={StyleSheet.absoluteFill} picture={skyPicture} />
+          {isFontReady && (
+            <Text
+              accessibilityRole="header"
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              style={[styles.title, { color: theme.homeInk }]}
             >
-              <Text style={styles.optionTitle}>{item.title}</Text>
-              <Text style={styles.optionSubtitle}>
-                {formatDateRange(item.baseDate, item.targetDate)}
-              </Text>
-            </TouchableOpacity>
-          ))
+              위젯에 무엇을 보여줄까요?
+            </Text>
+          )}
+        </View>
+      </LinearGradient>
+      <LinearGradient colors={[soilTop, soilBottom]} style={styles.soil}>
+        {isReady && (
+          <ScrollView
+            contentContainerStyle={styles.list}
+            showsVerticalScrollIndicator={false}
+          >
+            <Text
+              maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+              style={styles.sectionLabel}
+            >
+              올해
+            </Text>
+            <OptionCard
+              texts={yearTexts}
+              detail={`${yearTexts.number}${yearTexts.unit} · ${yearTexts.detail}`}
+              picture={yearPicture}
+              pictureSize={{ width: YEAR_BADGE_SIZE, height: YEAR_BADGE_SIZE }}
+              isCurrent={showsYear}
+              onPress={() => finishWith({ mode: "year" })}
+            />
+            <Text
+              maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+              style={[styles.sectionLabel, styles.goalLabel]}
+            >
+              목표
+            </Text>
+            {goals.map(({ id, texts, detail, picture }) => (
+              <OptionCard
+                key={id}
+                texts={texts}
+                detail={detail}
+                picture={picture}
+                pictureSize={BADGE_SIZE}
+                isCurrent={id === currentId}
+                onPress={() => finishWith({ mode: "date", id })}
+              />
+            ))}
+            {goals.length === 0 && (
+              <View style={styles.empty}>
+                <StaticPicture style={BADGE_SIZE} picture={flagPicture} />
+                <Text
+                  maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                  style={styles.emptyTitle}
+                >
+                  {dates.length > 0
+                    ? "모든 깃발에 도착했어요"
+                    : "아직 목표가 없어요"}
+                </Text>
+                <Text
+                  maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                  textBreakStrategy="balanced"
+                  style={styles.emptyText}
+                >
+                  앱에서 목표를 추가하면 여기서 고를 수 있어요
+                </Text>
+              </View>
+            )}
+          </ScrollView>
         )}
-
-        <TouchableOpacity
-          style={styles.cancelBtn}
-          onPress={() => setResult("cancel")}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.cancelText}>취소</Text>
-        </TouchableOpacity>
-      </ScrollView>
+        <View style={styles.ground} pointerEvents="none">
+          <StaticPicture style={StyleSheet.absoluteFill} picture={groundPicture} />
+        </View>
+      </LinearGradient>
+      <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
+        <LinearGradient
+          colors={[`${soilBottom}00`, soilBottom]}
+          style={styles.listFade}
+          pointerEvents="none"
+        />
+        {isFontReady && (
+          <SoilButton
+            label="취소"
+            face={night(SOIL_BUTTON_COLORS.face)}
+            shade={night(SOIL_BUTTON_COLORS.shade)}
+            ink={SOIL_INK_COLORS.main}
+            onPress={() => setResult("cancel")}
+          />
+        )}
+      </View>
     </View>
   );
 }
 
+/** 위젯을 놓거나 다시 설정할 때 보여줄 것을 고르는 화면. 앱 화면과 따로 뜬다 */
+export function WidgetConfigurationScreen({
+  widgetInfo,
+  setResult,
+}: WidgetConfigurationScreenProps) {
+  return (
+    <SafeAreaProvider>
+      <SetupScreen widgetInfo={widgetInfo} setResult={setResult} />
+    </SafeAreaProvider>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    backgroundColor: theme.background,
-    padding: 20,
-    paddingTop: 40,
   },
   header: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: theme.text,
-    marginBottom: 20,
+    minHeight: 112,
+    paddingHorizontal: HOME_SIDE_MARGIN,
+    paddingTop: 28,
+    paddingBottom: SETUP_HEADROOM,
   },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: theme.textSecondary,
-    marginTop: 16,
-    marginBottom: 8,
+  title: {
+    fontSize: 20,
+    fontFamily: JUA_FONT,
   },
-  option: {
-    backgroundColor: theme.backgroundSecondary,
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: theme.border,
-  },
-  optionTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: theme.text,
-  },
-  optionSubtitle: {
-    fontSize: 13,
-    color: theme.textSecondary,
-    marginTop: 4,
-  },
-  optionHint: {
-    fontSize: 12,
-    color: theme.textSecondary,
-    marginTop: 2,
-  },
-  scroll: {
+  soil: {
     flex: 1,
   },
-  scrollContent: {
-    paddingBottom: 24,
+  ground: {
+    position: "absolute",
+    top: -SETUP_HEADROOM,
+    left: 0,
+    right: 0,
+    height: SETUP_HEADROOM + SETUP_TURF_HEIGHT,
   },
-  empty: {
-    fontSize: 14,
-    color: theme.textSecondary,
-    marginTop: 8,
+  list: {
+    paddingTop: SETUP_TURF_HEIGHT + 12,
+    paddingBottom: LIST_FADE_HEIGHT,
+    paddingHorizontal: HOME_SIDE_MARGIN,
   },
-  cancelBtn: {
-    marginTop: 20,
-    padding: 14,
+  sectionLabel: {
+    marginBottom: 8,
+    fontSize: 13,
+    fontWeight: "500",
+    color: SOIL_INK_COLORS.sub,
+  },
+  goalLabel: {
+    marginTop: 12,
+  },
+  card: {
+    marginBottom: 12,
+    paddingBottom: CARD_DEPTH,
+    borderRadius: 16,
+    backgroundColor: SIGN_COLORS.shade,
+  },
+  cardFace: {
+    minHeight: 74,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingLeft: 8,
+    paddingRight: 12,
+    paddingVertical: 8,
+    borderRadius: 16,
+    // 고른 카드와 글자 자리가 같게 테두리를 늘 둔다
+    borderWidth: 3,
+    borderColor: SIGN_COLORS.face,
+    backgroundColor: SIGN_COLORS.face,
+  },
+  currentFace: {
+    borderColor: TODAY_COLOR,
+  },
+  pressedFace: {
+    transform: [{ translateY: CARD_DEPTH - 1 }],
+  },
+  badge: {
+    width: BADGE_SIZE.width,
     alignItems: "center",
   },
-  cancelText: {
-    fontSize: 15,
-    color: theme.textSecondary,
+  cardTexts: {
+    flex: 1,
+  },
+  cardTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  cardTitle: {
+    flexShrink: 1,
+    fontSize: 16,
+    fontFamily: JUA_FONT,
+    color: SIGN_COLORS.ink,
+  },
+  cardDetail: {
+    marginTop: 2,
+    fontSize: 13,
+    fontWeight: "500",
+    color: CARD_DETAIL_INK,
+  },
+  currentSign: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 12,
+    backgroundColor: RED_INK_COLOR,
+  },
+  currentText: {
+    fontSize: 13,
+    fontFamily: JUA_FONT,
+    color: "#ffffff",
+  },
+  empty: {
+    alignItems: "center",
+    paddingTop: 48,
+  },
+  emptyTitle: {
+    marginTop: 12,
+    fontSize: 20,
+    fontFamily: JUA_FONT,
+    color: SOIL_INK_COLORS.main,
+  },
+  emptyText: {
+    marginTop: 6,
+    fontSize: 14,
+    fontWeight: "500",
+    textAlign: "center",
+    color: SOIL_INK_COLORS.sub,
+  },
+  footer: {
+    flexDirection: "row",
+    paddingTop: 4,
+    paddingHorizontal: HOME_SIDE_MARGIN,
+  },
+  listFade: {
+    position: "absolute",
+    top: -LIST_FADE_HEIGHT,
+    left: 0,
+    right: 0,
+    height: LIST_FADE_HEIGHT,
   },
 });

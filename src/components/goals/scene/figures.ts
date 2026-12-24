@@ -1,5 +1,5 @@
 import { TODAY_COLOR } from "../../../constants/gardenPalette";
-import { drawAt, type Brush, type Point } from "../../home/garden/brush";
+import { drawAt, type Point, type Shapes } from "../../home/garden/brush";
 import type { SeasonName } from "../../home/garden/ground";
 import { MONTH_PLANTS, drawSeasonTree } from "../../home/garden/plants";
 
@@ -7,7 +7,7 @@ const COAT_SHADE = "#d32e50";
 const BOOT_COLOR = "#4a2810";
 const LEAF_COLORS = ["#db6636", "#c8452e", "#ef9833"];
 
-const HATS: Record<SeasonName, (b: Brush) => void> = {
+const HATS: Record<SeasonName, (b: Shapes) => void> = {
   spring(b) {
     b.poly(
       [
@@ -101,7 +101,7 @@ const HATS: Record<SeasonName, (b: Brush) => void> = {
 
 /** 목표를 향해 걷는 사람. 원점은 두 발 사이이고 키는 약 24다 */
 export function drawTraveler(
-  b: Brush,
+  b: Shapes,
   season: SeasonName,
   isWalking: boolean,
 ) {
@@ -169,7 +169,7 @@ export function drawTraveler(
 }
 
 /** 아직 시작하지 않은 목표의 출발점 */
-export function drawTent(b: Brush, isDark: boolean) {
+export function drawTent(b: Shapes, isDark: boolean) {
   b.poly(
     [
       [-13, 0],
@@ -205,7 +205,7 @@ export function drawTent(b: Brush, isDark: boolean) {
   if (isDark) b.glow(0, -6, 24, "rgba(255,204,100,0.45)", "rgba(255,204,100,0)");
 }
 
-export function drawFence(b: Brush, isDark: boolean) {
+export function drawFence(b: Shapes, isDark: boolean) {
   const front = isDark ? "#8c82a8" : "#f7efdd";
   const back = isDark ? "#6b6390" : "#cdb98f";
   for (let i = 0; i < 4; i++) {
@@ -230,12 +230,12 @@ export function drawFence(b: Brush, isDark: boolean) {
   );
 }
 
-export function drawTreePair(b: Brush, yearRatio: number) {
+export function drawTreePair(b: Shapes, yearRatio: number) {
   drawAt(b, 0, 2, 1.15, () => drawSeasonTree(b, yearRatio));
   drawAt(b, 17, 3, 0.85, () => drawSeasonTree(b, yearRatio));
 }
 
-const SEASON_PROPS: Record<SeasonName, (b: Brush) => void> = {
+const SEASON_PROPS: Record<SeasonName, (b: Shapes) => void> = {
   spring(b) {
     [1, 1.1, 0.95].forEach((scale, i) =>
       drawAt(b, i * 11, 2, scale, () => MONTH_PLANTS[3](b, i)),
@@ -266,5 +266,5 @@ const SEASON_PROPS: Record<SeasonName, (b: Brush) => void> = {
 };
 
 /** 봄은 튤립, 여름은 밀짚 더미, 가을은 낙엽 더미, 겨울은 눈사람이다 */
-export const drawSeasonProp = (b: Brush, season: SeasonName) =>
+export const drawSeasonProp = (b: Shapes, season: SeasonName) =>
   SEASON_PROPS[season](b);

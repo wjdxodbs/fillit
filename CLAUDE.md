@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Fillit** is a React Native/Expo app that visualizes yearly and goal-range progress as a "정원": a floating garden for the year, hills with a traveler for the goals, and a grass grid in the widget. Core identity: time progresses, the garden fills up one cell a day. Includes an Android home screen widget with automatic midnight (KST) updates.
+**Fillit** is a React Native/Expo app that visualizes yearly and goal-range progress as a "정원": a floating garden for the year, and hills with a traveler for the goals. The widget shows either one. Core identity: time progresses, the garden fills up one cell a day. Includes an Android home screen widget with automatic midnight (KST) updates.
 
 - Language: Korean (UI text and comments)
 - Platforms: Android & iOS (Android widget is Android-only)
@@ -75,13 +75,13 @@ Theme is Zustand-persisted ([src/stores/themeStore.ts](src/stores/themeStore.ts)
 
 `src/theme.ts` defines two themes:
 
-- **Base**: `background`, `surface`, `text`, `textSecondary`, `border`, `grassFilled` (#5BC27F light / #4CBB57 dark), `grassEmpty`
+- **Base**: `background`, `backgroundSecondary`, `text`, `border`, `grassFilled` (#5BC27F light / #4CBB57 dark)
 - **Goal list**: `goalInk`, `goalSubInk`, `goalCardBg`
 - **Home**: `homeInk`, `homeButtonBg`, `homeButtonActiveBg`, `homeButtonActiveInk`, `homePanelBg`, `homeMonthTrack`, `homeMonthBorder`, `homeCurrentMonth`
 
 Colors drawn by Skia (sky, grass, crops by month, `HILL_RAMPS` for the goal hills) live in [gardenPalette.ts](src/constants/gardenPalette.ts), not in the theme.
 
-`Color = HexColor | RgbaColor`. Widget only supports solid hex — keep `grassEmpty` on hex, not rgba, since [FillitGrassWidget.tsx](src/widgets/FillitGrassWidget.tsx) consumes `theme.grassEmpty` directly.
+`Color = HexColor | RgbaColor`. The widget's texts take hex only, so keep `homeInk`, `goalInk` and `goalSubInk` on hex: [FillitGrassWidget.tsx](src/widgets/FillitGrassWidget.tsx) uses them.
 
 ### Components
 
@@ -93,7 +93,7 @@ Colors drawn by Skia (sky, grass, crops by month, `HILL_RAMPS` for the goal hill
 
 - [YearSummary.tsx](src/components/home/YearSummary.tsx), [MonthBar.tsx](src/components/home/MonthBar.tsx) — RN overlay; both take `scale`.
 - [garden/GardenScene.tsx](src/components/home/garden/GardenScene.tsx) — plays the intro on first mount, on date change and on tap, then stops after 6s. Respects reduce motion.
-- `garden/scene.ts` → `island.ts`, `backdrop.ts`, `plants.ts` — drawing code on top of the small helpers in `brush.ts`. Everything static is baked into images once (`bake`); a frame only moves those images. The sky has few shapes, so it is a recorded picture instead of a screen-sized image.
+- `garden/scene.ts` → `island.ts`, `backdrop.ts`, `plants.ts` — drawing code on top of the small helpers in `brush.ts`. Code that the widget also draws (plants, figures, hills, sun, moon) takes `Shapes`, the part of the brush that `widgets/svgBrush.ts` implements for SVG too; do not use the Skia canvas there. Everything static is baked into images once (`bake`); a frame only moves those images. The sky has few shapes, so it is a recorded picture instead of a screen-sized image.
 - `garden/ground.ts` — the tab bar's ground, house and flag. A single static picture, so it is not baked. The theme sheet reuses its turf, hill and seasons.
 - [ThemeSheet.tsx](src/components/home/ThemeSheet.tsx) + `garden/themeWindows.ts` — the theme sheet: the ground rises and three windows in the soil (day / half day, half night / night) pick the theme. The ground follows the date. `getThemeSheetLayout` places both the picture and the RN text. `SheetHost` in `AppContent` draws it (and `GoalItemMenu`, `AddEditGoalModal`) over the whole app instead of in a `Modal`: a `Modal` window colors the Android 3-button bar by the phone's setting, which left a white strip under the soil. `AppContent` closes `ThemeSheet` and `GoalItemMenu` whenever the navigation state changes, so a widget deep link or a tapped notification does not leave them over another screen. `AddEditGoalModal` stays open, because closing it would lose what the user typed.
 
@@ -135,7 +135,7 @@ Skia without `react-native-reanimated`:
 
 **목표 도메인** (`src/hooks/goals/`)
 
-- `useGoalProgress` — days, percent and `status` (waiting, walking, today, arrived) of a goal; `useDatePickerState`, `useCalendarGrid`.
+- `useGoalProgress` — days, percent and `status` (waiting, walking, today, arrived) of a goal, and the same as a plain function, `getGoalProgress`, for the widget; `useDatePickerState`, `useCalendarGrid`.
 - `useGoalForm` — values and date rules of the add/edit sheet: the target is from tomorrow and after the start, up to one year from today; dates a goal already has stay valid.
 
 ### Navigation — Ground Tab Bar
@@ -156,19 +156,27 @@ const TAB_BAR_RESERVE = TAB_BAR_SPACE + 20;
 ### Constants & Utilities
 
 - [src/constants/fontScale.ts](src/constants/fontScale.ts) — `MAX_FONT_SCALE` (large numbers and headings), `SHEET_MAX_FONT_SCALE` (text in the bottom sheets).
-- [src/constants/gridConstants.ts](src/constants/gridConstants.ts) — `COLUMNS` (16, the widget grid), `WEEKDAYS`.
+- [src/constants/gridConstants.ts](src/constants/gridConstants.ts) — `WEEKDAYS`.
 - [src/utils/yearProgress.ts](src/utils/yearProgress.ts) — `getYearProgress(date)` (one-decimal percent, floored so 100% appears only on Dec 31), `getMonthSpans(year)`.
-- [src/utils/dateUtils.ts](src/utils/dateUtils.ts) — `toDateStr`, `formatDate`, `formatDateRange`, `formatDateComponents`, `parseDateStr` (returns `month` **0-indexed**), `fromDateStr`, `addDays`, `addMonths` (clamps to the end of the month), `getDaysBetween`, `getElapsedDays`, `getDayOfYear`, `isLeapYear`, `calcProgress` (floored, so 100% appears only from the target day), `formatNearDate` (leaves out the year when it is this year), `chunkArray`.
+- [src/utils/dateUtils.ts](src/utils/dateUtils.ts) — `toDateStr`, `formatDate`, `formatDateComponents`, `parseDateStr` (returns `month` **0-indexed**), `fromDateStr`, `addDays`, `addMonths` (clamps to the end of the month), `getDaysBetween`, `getElapsedDays`, `getDayOfYear`, `isLeapYear`, `calcProgress` (floored, so 100% appears only from the target day), `formatNearDate` (leaves out the year when it is this year), `chunkArray`.
 
 ### Android Widget System
 
-- [FillitGrassWidget.tsx](src/widgets/FillitGrassWidget.tsx) — widget UI via `react-native-android-widget`
-- [widgetDataHelpers.ts](src/widgets/widgetDataHelpers.ts) — `getYearWidgetData`, `getSavedDateWidgetData`, `getWidgetDataForConfig`; all return a `clickUrl`
-- [widget-task-handler.tsx](src/widgets/widget-task-handler.tsx) — `renderFillitWidget(data)` + `resetWidgetsForGoal(id)`
-- [widget-config.ts](src/widgets/widget-config.ts) — `WidgetConfig`, `widgetConfigKey(id)`, `readWidgetConfig(id)`
-- [WidgetConfigurationScreen.tsx](src/widgets/WidgetConfigurationScreen.tsx) — widget setup screen
+- [FillitGrassWidget.tsx](src/widgets/FillitGrassWidget.tsx) — `YearWidget` (a field of one cell per day) and `GoalWidget` (the hill with the traveler): one SVG picture with `TextWidget` texts over it. The picture takes the click and the screen reader sentence.
+- [widgetPictures.ts](src/widgets/widgetPictures.ts) — layouts and SVG pictures for the widget's size. A low widget gets a simpler layout: the year loses the month numbers, and the goal keeps only a path with the traveler, which shrinks when one row is very low so that the plants and the flag stay below the texts, also with a large font setting. The sizes in `app.config.js` decide what the launcher allows: with a `minWidth` wider than all columns of the home screen the widget is missing from the picker, and `minHeight` must be lower than one row of the landscape home screen (about 63dp), or the widget cannot be made one row high. `maxResizeHeight` in `app.config.js` stops it at about two rows (Android 12+), because a taller one only gains empty soil or sky.
+- [svgBrush.ts](src/widgets/svgBrush.ts) — `Shapes` that writes SVG, so the widget draws with the app's own code.
+- [widgetDataHelpers.ts](src/widgets/widgetDataHelpers.ts) — `findWidgetGoal` and the texts of the widget and the setup screen.
+- [widget-task-handler.tsx](src/widgets/widget-task-handler.tsx) — `renderFillitWidget(info, goals)` returns `{ light, dark }`; `updateFillitWidgets()` redraws every placed widget. `AppContent` calls it on start, and `useSavedDates` after an edit or a delete.
+- [widget-config.ts](src/widgets/widget-config.ts) — `WidgetConfig`, `widgetConfigKey(id)`, `readWidgetConfig(id)`. Only the goal's id is stored; title and dates always come from `saved_dates`. A widget whose goal was deleted shows the year.
+- [WidgetConfigurationScreen.tsx](src/widgets/WidgetConfigurationScreen.tsx) — setup screen where the user picks the year or a goal; also opened by reconfiguring a placed widget. Pictures in `setupPictures.ts`.
 
-Two modes: `"year"` (current year) or `"date"` (saved goal). Click uses `clickAction="OPEN_URI"` with `fillit://` deep links. A goal widget opens the goal list; `DateDetail` stays as an `alias` of `DatesList` in the linking config for widgets drawn before the detail screen was removed.
+The widget's name reaches an existing `android/` folder only with `npx expo prebuild --platform android --clean`: the library's plugin skips a receiver that is already there.
+
+The widget follows the phone's dark setting, not the app's theme, because Android switches between the two pictures itself.
+
+The setup screen runs in its own activity, outside `App`: it needs its own `SafeAreaProvider` and `useJuaFont`, and `useTodayStr` crashes there because there is no navigation. Update the widget with `requestWidgetUpdateById`, not the screen's `renderWidget` prop: in the installed version the prop cannot draw `{ light, dark }`.
+
+Click uses `clickAction="OPEN_URI"` with `fillit://` deep links. A goal widget opens the goal list; `DateDetail` stays as an `alias` of `DatesList` in the linking config for widgets drawn before the detail screen was removed.
 
 ### Native Plugin & Midnight Auto-Update
 
@@ -192,14 +200,14 @@ After `npx expo prebuild --platform android`, the Kotlin file lands in the Andro
 - Always use `useTodayStr()` instead of `new Date()` directly in components — it refreshes on screen focus, on app foreground and at midnight.
 - `parseDateStr(str)` returns `month` as **0-indexed**. Pass it directly to `new Date(year, month, day)`.
 - Text sizes: 13 (labels, weekdays, captions), 14 (dates, hints, quick picks), 16 (buttons, input values), 20 (sheet and empty-state titles), 22 (screen title). Do not add sizes in between. Exceptions are the large numbers with their units, the scaled home, the widget and its setup screen, and text fitted to a drawing or a fixed height (bubbles, signs, the 17.5 goal title in the list).
-- Two fonts, split by role and not by size: `fontFamily: JUA_FONT` (titles, goal names, buttons, numbers with their units, input values, signs and bubbles, the date at the top of Home, anything emphasized) and the phone's default font with `fontWeight: "500"` (other dates, labels, weekdays, hints). Do not add a third font, and do not mix the two inside one phrase. Never set `fontWeight` together with `JUA_FONT`: Jua has one weight, and Android falls back to the default font for 700. Characters missing from Jua (rare syllables, hanja, emoji) come from the default font. The widget and its setup screen use only the default font.
+- Two fonts, split by role and not by size: `fontFamily: JUA_FONT` (titles, goal names, buttons, numbers with their units, input values, signs and bubbles, the date at the top of Home, anything emphasized) and the phone's default font with `fontWeight: "500"` (other dates, labels, weekdays, hints). Do not add a third font, and do not mix the two inside one phrase. Never set `fontWeight` together with `JUA_FONT`: Jua has one weight, and Android falls back to the default font for 700. Characters missing from Jua (rare syllables, hanja, emoji) come from the default font. The widget and its setup screen follow the same split, but a widget text names the font file, `Jua-Regular`, which the `react-native-android-widget` plugin copies into the native app.
 - New spacing is a multiple of 4; 2 and 6 only for small gaps. Existing values often fit a drawing or a height calculation, so do not round them.
 - Do not add `useMemo`, `useCallback`, or `React.memo` preemptively. Use only for expensive computation, stable refs required by a memoized child, or `FlatList` items.
 - Notification scheduling is handled automatically inside `useSavedDates`. Do not call notification functions directly from screens or components.
 - The app does not ask for the exact alarm permission on purpose. Without it, reminders come between 9 and 10, or later in Doze.
 - On Android a view that gets its background color only later can lose its rounded corners; set `collapsable={false}` (see the tiles in `SimpleCalendar`).
 - Android `boxShadow` on circular views can render as a square — verify on device after adding shadows to small round elements (e.g. calendar day pills, tab bar dots).
-- Widget text / backgrounds only accept hex colors. If a theme token becomes rgba, widget code must avoid it.
+- Widget text and backgrounds only accept hex colors.
 
 ## Commit Convention
 

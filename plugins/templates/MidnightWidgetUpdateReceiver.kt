@@ -18,7 +18,7 @@ class MidnightWidgetUpdateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION_MIDNIGHT_UPDATE -> {
-                // 위젯 갱신 (잔디 한 칸 채워지도록)
+                // 위젯 갱신 (정원 한 칸 채워지도록)
                 RNWidgetJsCommunication.requestWidgetUpdate(context, "FillitGrass")
                 scheduleNextMidnight(context)
             }
