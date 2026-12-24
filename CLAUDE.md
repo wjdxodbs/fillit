@@ -172,7 +172,7 @@ Two modes: `"year"` (current year) or `"date"` (saved goal). Click uses `clickAc
 
 ### Native Plugin & Midnight Auto-Update
 
-- [plugins/withFillitNative.js](plugins/withFillitNative.js) — adds `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, registers the receiver, injects `scheduleNextMidnight()` into `MainApplication.onCreate`
+- [plugins/withFillitNative.js](plugins/withFillitNative.js) — adds `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, registers the receiver, injects `scheduleNextMidnight()` into `MainApplication.onCreate`, and `onNewIntent` into `MainActivity`: without it, a widget tapped after Android killed the app in the background opens Home instead of the goal list
 - [plugins/templates/MidnightWidgetUpdateReceiver.kt](plugins/templates/MidnightWidgetUpdateReceiver.kt) — fires at 00:00 KST, reschedules; also handles `BOOT_COMPLETED`
 
 After `npx expo prebuild --platform android`, the Kotlin file lands in the Android package path and the manifest is updated.

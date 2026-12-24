@@ -1,5 +1,6 @@
 const {
   withAndroidManifest,
+  withMainActivity,
   withMainApplication,
   withDangerousMod,
 } = require("@expo/config-plugins");
@@ -12,6 +13,12 @@ const SCHEDULE_BLOCK = `    try {
     } catch (e: Exception) {
       android.util.Log.e("MainApplication", "scheduleNextMidnight failed", e)
     }`;
+const NEW_INTENT_BLOCK = `  // 뒤에서 종료된 앱이 되살아날 때 처음 실행한 주소가 아니라 방금 누른 위젯의 주소를 읽게 한다
+  override fun onNewIntent(intent: android.content.Intent) {
+    setIntent(intent)
+    super.onNewIntent(intent)
+  }
+`;
 
 /**
  * AndroidManifest에 위젯 자정 갱신용 권한과 BroadcastReceiver 추가
@@ -131,6 +138,25 @@ function withFillitMainApplication(config) {
 }
 
 /**
+ * MainActivity.kt에 새로 받은 딥링크를 저장하는 onNewIntent 추가
+ */
+function withFillitMainActivity(config) {
+  return withMainActivity(config, (config) => {
+    const { contents } = config.modResults;
+    if (contents.includes("fun onNewIntent")) return config;
+    const marker = "class MainActivity : ReactActivity() {\n";
+    if (!contents.includes(marker)) {
+      throw new Error("MainActivity.kt에서 onNewIntent를 넣을 자리를 찾지 못했습니다");
+    }
+    config.modResults.contents = contents.replace(
+      marker,
+      `${marker}${NEW_INTENT_BLOCK}\n`,
+    );
+    return config;
+  });
+}
+
+/**
  * MidnightWidgetUpdateReceiver.kt 파일을 android 패키지 경로에 복사
  */
 function withFillitReceiverFile(config) {
@@ -176,14 +202,16 @@ function withFillitReceiverFile(config) {
 }
 
 /**
- * prebuild 시 위젯 자정 갱신용 네이티브 설정을 유지하는 플러그인
+ * prebuild 시 위젯에 필요한 네이티브 설정을 유지하는 플러그인
  * - AndroidManifest: SCHEDULE_EXACT_ALARM, RECEIVE_BOOT_COMPLETED 권한 및 MidnightWidgetUpdateReceiver 등록
  * - MainApplication.kt: onCreate에 scheduleNextMidnight 호출 추가
+ * - MainActivity.kt: 위젯의 딥링크를 받는 onNewIntent 추가
  * - MidnightWidgetUpdateReceiver.kt: plugins/templates/ 에서 복사
  */
 function withFillitNative(config) {
   config = withFillitManifest(config);
   config = withFillitMainApplication(config);
+  config = withFillitMainActivity(config);
   config = withFillitReceiverFile(config);
   return config;
 }
