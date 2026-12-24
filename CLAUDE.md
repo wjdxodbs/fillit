@@ -36,7 +36,7 @@ No test runner is configured. Type check with `npx tsc --noEmit`.
 
 - [index.ts](index.ts) — Expo root; registers `widgetTaskHandler` and `WidgetConfigurationScreen`
 - [App.tsx](App.tsx) — wraps `SafeAreaProvider` + `AppContent`
-- [src/AppContent.tsx](src/AppContent.tsx) — initializes notifications, triggers widget update on mount, builds `NavigationContainer` theme from `useTheme`, renders `RootTabNavigator`
+- [src/AppContent.tsx](src/AppContent.tsx) — initializes notifications, triggers widget update on mount, builds `NavigationContainer` theme from `useTheme`, renders `RootTabNavigator`. The splash screen stays until `NavigationContainer` is ready
 - [src/navigation/RootTabNavigator.tsx](src/navigation/RootTabNavigator.tsx) — bottom tabs + `linking` config for `fillit://` deep links and tapped notifications (they open the goal list)
 
 ### Screen Flow
@@ -75,7 +75,7 @@ Theme is Zustand-persisted ([src/stores/themeStore.ts](src/stores/themeStore.ts)
 
 `src/theme.ts` defines two themes:
 
-- **Base**: `background`, `surface`, `text`, `textSecondary`, `border`, `grassFilled` (#5BC27F light / #00C49A dark), `grassEmpty`
+- **Base**: `background`, `surface`, `text`, `textSecondary`, `border`, `grassFilled` (#5BC27F light / #4CBB57 dark), `grassEmpty`
 - **Goal list**: `goalInk`, `goalSubInk`, `goalCardBg`
 - **Home**: `homeInk`, `homeButtonBg`, `homeButtonActiveBg`, `homeButtonActiveInk`, `homePanelBg`, `homeMonthTrack`, `homeMonthBorder`, `homeCurrentMonth`
 

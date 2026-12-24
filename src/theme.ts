@@ -1,4 +1,4 @@
-const MAIN_COLOR = "#00C49A";
+const MAIN_COLOR = "#4CBB57";
 
 type HexColor = `#${string}`;
 type RgbaColor = `rgba(${string})`;

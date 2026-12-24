@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { View } from "react-native";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { requestWidgetUpdate } from "react-native-android-widget";
@@ -14,6 +15,9 @@ import { AddEditGoalModal } from "./components/goals/AddEditGoalModal";
 import { GoalItemMenu } from "./components/goals/GoalItemMenu";
 import { ThemeSheet } from "./components/home/ThemeSheet";
 import { RootTabNavigator, linking } from "./navigation/RootTabNavigator";
+
+// 첫 화면이 준비될 때까지 스플래시를 둔다. NavigationContainer의 onReady에서 닫는다
+SplashScreen.preventAutoHideAsync();
 
 type SheetHostProps = {
   /** 창이 덮을 앱 화면 */
@@ -53,6 +57,17 @@ function closeSheets() {
   useGoalMenuStore.getState().setMenu(null);
 }
 
+/** 스플래시를 닫고 알림 권한을 묻는다. 권한 창이 먼저 뜨면 앱이 멈춰서 스플래시가 창 뒤에 남는다 */
+function handleReady() {
+  // 바로 닫으면 화면이 올라오기 전의 흰 창이 보일 수 있어 다음 프레임까지 기다린다
+  requestAnimationFrame(() => {
+    SplashScreen.hide();
+    setupNotificationChannel()
+      .then(() => requestNotificationPermission())
+      .catch(() => {});
+  });
+}
+
 export function AppContent() {
   const { theme, isDark } = useTheme();
 
@@ -74,12 +89,6 @@ export function AppContent() {
   );
 
   useEffect(() => {
-    setupNotificationChannel()
-      .then(() => requestNotificationPermission())
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
     if (process.env.EXPO_OS === "android") {
       requestWidgetUpdate({
         widgetName: "FillitGrass",
@@ -97,6 +106,7 @@ export function AppContent() {
     <NavigationContainer
       theme={appNavTheme}
       linking={linking}
+      onReady={handleReady}
       onStateChange={closeSheets}
     >
       <StatusBar style={isDark ? "light" : "dark"} />
