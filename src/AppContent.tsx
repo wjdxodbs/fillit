@@ -44,11 +44,13 @@ function SheetHost({ children }: SheetHostProps) {
   );
 }
 
-/** 창을 연 채 위젯을 누르면 창이 옮겨 간 화면 위에 남으므로 닫는다 */
+/**
+ * 창을 연 채 위젯이나 알림을 누르면 창이 옮겨 간 화면 위에 남으므로 닫는다.
+ * 목표를 쓰는 창은 쓰던 내용이 사라지므로 그대로 둔다
+ */
 function closeSheets() {
   useThemeSheetStore.getState().setOpen(false);
   useGoalMenuStore.getState().setMenu(null);
-  useGoalFormStore.getState().setForm(null);
 }
 
 export function AppContent() {
