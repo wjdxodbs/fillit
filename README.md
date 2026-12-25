@@ -1,72 +1,69 @@
 # Fillit
 
-한 해와 목표일까지의 시간을 하루 한 칸씩 채워지는 텃밭과 언덕길로 보여주는 React Native(Expo) 앱입니다.
+**하루 한 칸 채우는 정원.** 올해가 얼마나 지났는지, 목표까지 얼마나 남았는지를 풍경으로 보여주는 앱입니다.
+
+아직 스토어에 출시하지 않았습니다. 써 보려면 아래 [실행](#실행)을 참고하세요.
+
+<table>
+  <tr>
+    <td><img src="assets/readme/home.png" width="240" alt="하루가 한 칸인 떠 있는 섬이 70.9% 채워진 홈 화면"></td>
+    <td><img src="assets/readme/goals.png" width="240" alt="여행자가 언덕길을 따라 깃발로 걸어가는 목표 화면"></td>
+    <td><img src="assets/readme/widget.png" width="240" alt="Android 홈 화면에 놓인 목표 위젯과 올해 위젯"></td>
+  </tr>
+  <tr>
+    <td align="center">올해</td>
+    <td align="center">목표</td>
+    <td align="center">위젯</td>
+  </tr>
+</table>
 
 ## 기능
 
-- **홈**: 하루가 한 칸인 떠 있는 텃밭, 올해 지난 날·남은 날과 비율(%)
-- **목표일 설정**: 제목 + 시작일/목표일로 등록·수정·삭제, 목록에서 누르면 기간과 하루 한 칸짜리 밭을 보여주는 창
-- **Android 홈 화면 위젯**: 연도 또는 목표 진행률을 홈 화면에 표시, 자정마다 자동 갱신, 위젯 클릭 시 앱으로 이동
-- 라이트 / 다크 / 시스템 테마
+- **올해**: 하루가 한 칸인 떠 있는 섬. 달마다 다른 작물이 자랍니다.
+- **목표**: 시작일과 목표일을 정하면 여행자가 깃발까지 걸어갑니다. 목표일 하루 전과 당일 오전 9시쯤 알려 줍니다.
+- **Android 홈 화면 위젯**: 올해나 목표를 골라 놓을 수 있고, 자정 무렵 새 날짜로 갱신됩니다.
+- 라이트, 다크, 시스템 테마
+- 계정 없이 쓰고, 목표는 폰에 저장합니다.
+
+## 만든 방식
+
+- 언덕, 여행자, 작물은 같은 그림 코드로 앱에서는 Skia, 위젯에서는 SVG로 그립니다.
+- 홈의 섬은 미리 이미지로 만들어 두고, 애니메이션 프레임마다 그 이미지를 옮깁니다.
+- 자정 위젯 갱신은 Expo config plugin으로 넣은 Kotlin receiver가 맡습니다.
+
+Expo SDK 54, React Native 0.81, TypeScript, Skia, Zustand를 씁니다. 구조와 작업 규칙은 [CLAUDE.md](CLAUDE.md)에 있습니다.
 
 ## 실행
 
-> Expo Go에서는 위젯·알림 기능이 동작하지 않습니다. Development Build를 사용하세요.
+Node.js 20.19.4 이상이 필요합니다.
 
 ```bash
 npm install
-npm run android   # Android (네이티브 빌드 필요)
-npm run ios       # iOS
+npm start          # Expo Go로 실행. 위젯은 쓸 수 없음
+npm run android    # 네이티브 빌드. 위젯까지 확인할 때
 ```
 
-## APK 빌드 (설치용 apk 파일 만들기)
+Expo Go는 SDK 54용이어야 하고, [expo.dev/go](https://expo.dev/go)에서 받을 수 있습니다.
 
-**1. EAS CLI 설치 및 로그인**
+`npm run android`에는 JDK 17과 Android SDK 36이 필요합니다. Windows에서는 폴더 경로가 길면 빌드가 실패할 수 있습니다.
 
-- [Expo 계정](https://expo.dev/signup)이 없으면 가입합니다.
-- 터미널에서:
+`plugins/`나 `app.config.js`의 네이티브 설정을 바꿨다면 `android/` 폴더를 다시 만듭니다. 폴더를 지우고 새로 만들므로 직접 고친 내용은 사라집니다.
+
+```bash
+npx expo prebuild --platform android --clean
+```
+
+## 배포용 빌드
+
+EAS 프로젝트 권한이 있는 Expo 계정이 필요합니다.
 
 ```bash
 npm install -g eas-cli
 eas login
+npm run build:apk                                   # 직접 설치할 APK
+eas build --platform android --profile production   # Play 스토어용 AAB
 ```
 
-**2. 프로젝트에 EAS 설정**
+## 라이선스
 
-- 최초 한 번만 실행:
-
-```bash
-eas build:configure
-```
-
-- 이미 `eas.json`이 있으면 생략해도 됩니다.
-
-**3. Android APK 빌드**
-
-```bash
-npm run build:apk
-```
-
-또는:
-
-```bash
-eas build --platform android --profile preview
-```
-
-- 빌드는 Expo 클라우드에서 진행됩니다.
-- 완료되면 터미널에 APK 다운로드 링크가 나옵니다. 브라우저에서 링크로 들어가 APK를 받으면 됩니다.
-- 받은 APK를 Android 기기에 복사해 설치할 수 있습니다.
-
-**참고**
-
-- `preview` 프로필은 **APK**를 만듭니다 (기기/에뮬레이터 직접 설치용).
-- Play Store에 올릴 때는 `eas build --platform android --profile production`으로 **AAB**를 빌드합니다.
-- 네이티브 플러그인(`plugins/withFillitNative.js`) 수정 후에는 `npx expo prebuild --platform android --clean`을 실행해야 합니다.
-
-## 기술 스택
-
-- Expo (React Native)
-- React Navigation (Bottom Tabs + Native Stack)
-- AsyncStorage (목표 데이터 저장)
-- react-native-android-widget (홈 화면 위젯)
-- expo-notifications (알림)
+코드와 그림은 허락 없이 사용할 수 없습니다. Jua 글꼴은 [SIL Open Font License 1.1](assets/fonts/Jua-OFL.txt)을 따릅니다.
