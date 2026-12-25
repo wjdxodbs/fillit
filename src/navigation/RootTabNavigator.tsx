@@ -1,8 +1,9 @@
 import React from "react";
 import { Linking } from "react-native";
-import type {
-  LinkingOptions,
-  NavigatorScreenParams,
+import {
+  getStateFromPath,
+  type LinkingOptions,
+  type NavigatorScreenParams,
 } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import type { DatesStackParamList } from "./DatesStackScreen";
@@ -37,6 +38,9 @@ export const linking: LinkingOptions<RootTabParamList> = {
       },
     },
   },
+  // 화면에 넘기는 값이 없다. 다른 앱이 연 길고 깨진 주소를 풀다가 앱이 멈추지 않게 뒤를 버린다
+  getStateFromPath: (path, options) =>
+    getStateFromPath(path.split("?")[0], options),
   getInitialURL: () =>
     consumeNotificationLaunch() ? NOTIFICATION_URL : Linking.getInitialURL(),
   subscribe: (listener) => {
