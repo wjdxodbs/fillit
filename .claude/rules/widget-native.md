@@ -1,0 +1,85 @@
+---
+paths:
+  - "src/widgets/**"
+  - "plugins/**"
+  - "app.config.js"
+  - "/index.ts"
+  - "src/hooks/useLightSystemButtons.ts"
+  - "src/navigation/GroundTabBar.tsx"
+  - "src/navigation/RootTabNavigator.tsx"
+---
+
+# Android 위젯과 네이티브 설정
+
+네이티브 설정을 바꾼 뒤의 prebuild는 [CLAUDE.md](../../CLAUDE.md)의 "명령"을 따른다.
+
+## 위젯 그림
+
+- [FillitGrassWidget.tsx](../../src/widgets/FillitGrassWidget.tsx): `YearWidget`(하루가 한 칸인 밭)과 `GoalWidget`(여행자가 있는 언덕). SVG 그림 하나 위에 `TextWidget` 글자를 얹고, 누르기와 스크린 리더 문장은 그림이 받는다.
+- [widgetPictures.ts](../../src/widgets/widgetPictures.ts): 위젯 크기에 맞는 배치와 SVG 그림. 앱의 그림 코드를 `svgBrush.ts`로 그대로 쓴다([drawing.md](drawing.md)).
+- [widgetDataHelpers.ts](../../src/widgets/widgetDataHelpers.ts): `findWidgetGoal`과, 위젯과 고르는 화면의 글자.
+- 낮은 위젯은 배치가 단순해진다.
+  - 올해: 달 숫자를 뺀다.
+  - 목표: 여행자가 걷는 길만 남는다. 한 줄이 아주 낮으면 그림을 줄여, 글자 크기 설정이 커도 식물과 깃발이 글자 아래에 있게 한다.
+- 글꼴은 앱과 같은 역할로 나누되, 위젯 글자에는 글꼴 파일 이름 `Jua-Regular`를 쓴다. `react-native-android-widget` 플러그인이 이 파일을 네이티브 앱에 복사한다.
+- 위젯은 앱의 테마가 아니라 폰의 다크 설정을 따른다. 두 그림을 Android가 스스로 바꾸기 때문이다.
+
+## 위젯 크기와 이름 (`app.config.js`)
+
+- `minWidth`: 홈 화면의 칸을 모두 합친 너비보다 넓으면 위젯이 선택 목록에 나오지 않는다.
+- `minHeight`: 가로 홈 화면의 한 줄(약 63dp)보다 낮아야 한다. 아니면 위젯을 한 줄 높이로 줄일 수 없다.
+- `maxResizeHeight`: 약 두 줄에서 멈추게 한다(Android 12 이상). 더 높으면 빈 흙이나 하늘만 늘어난다.
+- 선택 목록의 그림은 `assets/widget-preview.png`(`previewImage`)다.
+- 이미 있는 `android/` 폴더에는 `prebuild --clean`으로만 위젯 이름이 바뀐다. 라이브러리의 플러그인이 이미 있는 receiver를 건너뛴다.
+
+## 위젯을 다시 그리는 때
+
+- [widget-task-handler.tsx](../../src/widgets/widget-task-handler.tsx)의 `renderFillitWidget(info, goals)`는 `{ light, dark }`를 돌려준다.
+- `updateFillitWidgets()`는 날짜, 글자 크기 설정, 목표 중 하나가 바뀌었으면 놓인 위젯을 모두 다시 그린다. `AppContent`가 앱을 떠날 때 부른다. 켤 때나 쓰는 동안 그리면 화면이 늦어진다.
+- 위젯마다 `widget_config_<id>`에 무엇을 보여줄지 저장한다([widget-config.ts](../../src/widgets/widget-config.ts)). 목표는 id만 저장하고, 제목과 날짜는 늘 `saved_dates`에서 읽는다. 목표가 지워진 위젯은 올해를 보여준다.
+
+## 위젯을 고르는 화면
+
+올해나 목표를 고르는 [WidgetConfigurationScreen.tsx](../../src/widgets/WidgetConfigurationScreen.tsx)다. 놓인 위젯을 다시 설정할 때도 열린다. 동작은 `useWidgetConfiguration.ts`, 그림은 `setupPictures.ts`에 있고, `AppInfoSheet`도 이 그림의 땅을 쓴다.
+
+- `App` 밖의 별도 activity에서 돈다. `SafeAreaProvider`와 `useJuaFont`를 따로 두어야 하고, React Navigation의 훅을 쓰면 앱이 강제 종료된다.
+- 뒤로 가기를 직접 처리한다. 아니면 뒤에 켜져 있는 앱이 받는다.
+- 위젯은 `requestWidgetUpdateById`로 그린다. 화면이 받는 `renderWidget` prop을 쓰지 말 것. 설치된 버전에서는 `{ light, dark }`를 그리지 못한다.
+
+## 위젯 누르기와 딥링크
+
+- `clickAction="OPEN_URI"`로 `fillit://` 주소를 연다. 목표 위젯은 목표 목록을 연다.
+- `linking` 설정에서 `DatesList`의 `alias`인 `DateDetail`을 지우지 말 것. 상세 화면을 없애기 전에 그려진 위젯이 이 주소를 연다.
+
+## 네이티브 플러그인
+
+[withFillitNative.js](../../plugins/withFillitNative.js)가 prebuild 때 하는 일:
+
+- 자정 receiver를 등록하고, `MainApplication.onCreate`에 `scheduleNextMidnight()`를 넣는다. Kotlin 파일은 Android 패키지 경로에 복사한다.
+- `MainActivity`에 `onNewIntent`를 넣는다. 없으면 Android가 뒤에서 종료한 앱을 목표 위젯으로 열 때 목표 목록이 아니라 홈이 열린다.
+- 글자 크기나 창 크기가 바뀌어도 화면을 유지한다(`configChanges`).
+  - 글자 크기를 바꾸면 React Native가 옛 크기로 글자를 재서 앱을 다시 켤 때까지 글자가 잘린다. 이 설정은 잘리는 범위를 다시 그린 글자로 줄일 뿐이다.
+  - 화면 밀도(density)는 일부러 뺐다. Skia가 앱을 다시 켤 때까지 옛 밀도를 쓴다.
+- 위젯을 고르는 화면을 세로로 고정하고, 앱이 그려지기 전의 배경색과 확인 창의 버튼 색을 정한다.
+
+지킬 것:
+
+- `plugins`의 맨 앞에 둔다. 뒤에 적은 플러그인이 먼저 실행되고, 이 플러그인은 그것들이 넣은 내용을 고친다.
+- 고칠 자리를 찾지 못하면 prebuild를 멈춘다. 조용히 넘어가게 바꾸지 말 것.
+- 딥링크(`scheme`)와 권한은 플러그인이 아니라 `app.config.js`에 둔다. 템플릿이 넣는 권한 중 막은 것도 거기에 있다.
+- `SCHEDULE_EXACT_ALARM`은 목표 알림과 자정 갱신이 함께 쓰니 지우지 말 것.
+
+## 자정 갱신
+
+[MidnightWidgetUpdateReceiver.kt](../../plugins/templates/MidnightWidgetUpdateReceiver.kt)가 폰의 시간대로 자정에 위젯을 다시 그리고 다음 자정을 예약한다. 재부팅했을 때와 시간대나 시계를 바꿨을 때도 실행된다.
+
+- 정확한 알람 권한이 없으면 알람을 두 개 건다. 하나는 폰이 자는 동안에도 오지만 한 시간까지 늦고, 다른 하나는 폰을 쓰는 중이면 10분 안에 온다. 먼저 온 쪽이 둘 다 다음 자정으로 옮긴다.
+- 폰이 가로 방향이면 그리지 않고 15분마다 다시 시도한다(태블릿은 그대로 그린다). 라이브러리가 지금 방향의 크기로 그려, 세로로 돌리면 그림이 잘리기 때문이다.
+- Hermes는 앱 프로세스가 끝날 때까지 옛 시간대를 쓸 수 있다. 그래서 여행 직후에는 날짜가 옛 시간대를 따를 수 있다.
+
+## 시스템 버튼 색
+
+- `GroundTabBar`와 위젯을 고르는 화면은 [useLightSystemButtons](../../src/hooks/useLightSystemButtons.ts)로 버튼을 늘 밝게 한다. 흙이 두 테마에서 모두 어둡기 때문이다.
+- Android 10 이상에서만 한다. 그 아래에서는 시스템이 바를 직접 칠한다.
+- 시스템 테마가 바뀌면 Android가 색을 되돌리므로 effect가 `useColorScheme()`에도 의존한다.
+- `app.config.js`의 `androidNavigationBar.enforceContrast: false`는 Android가 3버튼 뒤에 까는 어두운 막을 없앤다. 네이티브 설정이다.

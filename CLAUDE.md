@@ -1,221 +1,128 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+이 저장소에서 작업하는 Claude Code(claude.ai/code)와 개발자가 함께 읽는 문서다. 한국어 `~한다`체로 쓰고, 금지는 `~하지 말 것`으로 쓴다.
 
-## Project Overview
+영역별 주의사항은 `.claude/rules/`에 있다. Claude Code는 관련 파일을 읽거나 고칠 때 해당 문서를 함께 읽는다. 셸 명령으로만 고치면 읽지 않으므로 먼저 직접 읽는다.
 
-**Fillit** is a React Native/Expo app that visualizes yearly and goal-range progress as a "정원": a floating garden for the year, and hills with a traveler for the goals. The widget shows either one. Core identity: time progresses, the garden fills up one cell a day. Includes an Android home screen widget with automatic midnight updates.
+- [.claude/rules/goals-sheets.md](.claude/rules/goals-sheets.md): 목표 저장, 알림, 목표 화면, 시트
+- [.claude/rules/drawing.md](.claude/rules/drawing.md): Skia, 홈의 정원, 목표의 언덕, 탭 바, 색
+- [.claude/rules/widget-native.md](.claude/rules/widget-native.md): Android 위젯, 네이티브 플러그인, 자정 갱신
 
-- Language: Korean (UI text and comments)
-- Platforms: Android & iOS (Android widget is Android-only)
-- Expo SDK 54 / React Native 0.81
-- **Expo Go compatibility**: `npx expo start` (no flags) + Expo Go works for day-to-day JS development. Native features (widget, background native code) require a Dev Build / preview APK. If Metro is started with `--dev-client`, Expo Go is blocked — drop the flag to use Expo Go.
+## 프로젝트 개요
 
-## Commands
+**Fillit**은 올해와 목표 기간이 얼마나 지났는지를 "정원"으로 보여주는 앱이다. 올해는 떠 있는 섬, 목표는 여행자가 걷는 언덕으로 그리고, 위젯은 둘 중 하나를 보여준다. 핵심은 시간이 흐르면 정원이 하루에 한 칸씩 찬다는 것이다.
+
+- 화면 문구와 주석은 한국어로 쓴다.
+- 플랫폼은 Android와 iOS이고, 위젯은 Android에만 있다. iOS에서 실행해 확인한 기록은 없다.
+- Expo SDK 54, React Native 0.81을 쓴다.
+- 평소 JS 개발은 `npx expo start`(플래그 없이)와 Expo Go로 할 수 있다.
+- 위젯과 네이티브 코드는 `npm run android`로 만든 빌드나 preview APK에서만 확인할 수 있다.
+- `--dev-client`로 켜면 Expo Go가 아니라 개발용 빌드를 찾는다. 플래그를 빼고 다시 켜거나 터미널에서 `s`를 누른다.
+
+## 명령
 
 ```bash
-npm start              # Expo dev server (Expo Go compatible)
-npm run android        # Native build → install → run on Android (needs Java 17)
-npm run ios            # Native build → run on iOS simulator
-npm run build:apk      # EAS cloud APK (eas build --platform android --profile preview)
+npm start              # 개발 서버 (Expo Go)
+npm run android        # Android 네이티브 빌드, 설치, 실행 (JDK 17 필요)
+npx tsc --noEmit       # 타입 검사. 테스트 러너는 없다
+npm run build:apk      # EAS에서 APK 빌드 (preview 프로필)
+npx expo prebuild --platform android --clean   # android/ 폴더를 다시 만든다
 ```
 
-**Regenerate Android native folder after plugin changes**:
+- `plugins/`나 `app.config.js`의 네이티브 설정을 바꿨으면 `prebuild --clean`을 먼저 실행한다. `npm run android`는 `android/`가 이미 있으면 옛 설정 그대로 빌드한다.
+- `prebuild --clean`은 `android/`를 지우고 새로 만들므로 그 안에서 직접 고친 내용은 사라진다.
+- `npm run ios`는 지금 설정으로는 되지 않는다. macOS가 필요하고, `app.config.js`에 `ios.bundleIdentifier`를 먼저 넣어야 한다.
+- USB로 연결한 Android 폰은 `npm start` 터미널에서 `a`를 누르면 `adb reverse tcp:8081 tcp:8081`이 자동으로 걸린다. 케이블을 다시 꽂았으면 `a`를 다시 누르거나 이 명령을 직접 실행한다.
 
-```bash
-npx expo prebuild --platform android --clean
-```
+빌드 프로필(`eas.json`):
 
-**USB-connected Android dev (no Wi-Fi)**: Metro does `adb reverse tcp:8081 tcp:8081` automatically at startup; if reconnecting, rerun manually or restart `npm start`.
+| 프로필 | 결과 | 용도 |
+| --- | --- | --- |
+| `preview` | APK | 폰에 설치해 확인 |
+| `production` | AAB | Play Store. 버전 코드는 EAS가 올린다 |
+| `development` | Dev Client | 지금은 쓰지 않는다. 쓰려면 `expo-dev-client`를 먼저 설치해야 한다 |
 
-No test runner is configured. Type check with `npx tsc --noEmit`.
+## 꼭 지킬 것
 
-## Architecture
+어기면 데이터가 사라지거나 앱이 강제 종료되거나 화면이 깨질 수 있다. 자세한 이유는 영역별 문서에 있다.
 
-### Entry Points
+- 시트 안에서 `useSavedDates`를 부르지 말 것. 부를 때마다 목록이 따로 생긴다.
+- 화면이나 컴포넌트에서 목표 알림을 예약하지 말 것. `useSavedDates`(목표가 바뀔 때마다)와 `AppContent`(켤 때)가 알아서 한다.
+- 아래에서 올라오는 시트에 `Modal`을 쓰지 말 것. `AppContent`의 `SheetHost`에 그린다.
+- Skia의 `<Canvas>`를 쓰지 말 것. Android에서 앱이 강제 종료될 수 있다. 첫 렌더부터 그림을 넣은 `SkiaPictureView`를 쓴다.
+- `react-native-reanimated`는 없다. 움직임은 RN의 `Animated`나 `requestAnimationFrame`으로 만든다.
+- `JUA_FONT`와 `fontWeight`를 함께 쓰지 말 것. Jua는 굵기가 하나라, 700을 주면 Android가 기본 글꼴로 바꾼다.
+- `mixColor`, `rampColor`, `tintNight`, `tintNightCrop`에는 `#rrggbb`만 넘긴다.
+- `app.config.js`의 `plugins`에서 `withFillitNative.js`는 맨 앞에 둔다.
+- 라이브러리를 추가하면 라이선스를 [licenses.ts](src/constants/licenses.ts)에도 넣는다.
 
-- [index.ts](index.ts) — Expo root; registers `widgetTaskHandler` and `WidgetConfigurationScreen`
-- [App.tsx](App.tsx) — wraps `SafeAreaProvider` + `AppContent`
-- [src/AppContent.tsx](src/AppContent.tsx) — initializes notifications and schedules all goal reminders again on every start (a force stop clears them), redraws the widgets when the user leaves the app, builds `NavigationContainer` theme from `useTheme`, renders `RootTabNavigator`. The splash screen stays until `NavigationContainer` is ready
-- [src/navigation/RootTabNavigator.tsx](src/navigation/RootTabNavigator.tsx) — bottom tabs + `linking` config for `fillit://` deep links and tapped notifications (they open the goal list)
+## 구조
 
-### Screen Flow
+| 위치 | 하는 일 |
+| --- | --- |
+| [index.ts](index.ts), [App.tsx](App.tsx) | 앱, 위젯을 그리는 `widgetTaskHandler`, 위젯을 고르는 화면을 등록한다 |
+| [src/AppContent.tsx](src/AppContent.tsx) | 앱을 켤 때와 떠날 때 할 일(알림, 위젯), 내비게이션, `SheetHost` |
+| [src/navigation/](src/navigation/) | 탭 두 개와 땅 모양의 탭 바, `fillit://` 딥링크. 누른 알림은 목표 목록을 연다 |
+| [src/screens/](src/screens/) | 홈(`HomeScreen`)과 목표(`DatesListScreen`) |
+| [src/components/home/](src/components/home/) | 홈의 글자와 달 막대, 테마 시트, 앱 정보 시트. `garden/`은 정원 그림 |
+| [src/components/goals/](src/components/goals/) | 목표 언덕, 목표 메뉴, 추가/수정 시트, 달력. `scene/`은 언덕과 밭 그림 |
+| [src/components/common/](src/components/common/) | `BottomSheet`(시트의 틀), `StaticPicture`(멈춘 Skia 그림) |
+| [src/hooks/](src/hooks/), [src/stores/](src/stores/) | 목표 데이터는 `useSavedDates`, 테마와 열린 시트는 Zustand store. Redux와 Context는 쓰지 말 것 |
+| [src/theme.ts](src/theme.ts), [src/constants/](src/constants/) | 테마 색, 그림의 색, 글자 크기 한도, 눌림 값, 라이선스 |
+| [src/utils/](src/utils/) | 저장, 알림, 날짜와 진행률 계산 |
+| [src/widgets/](src/widgets/), [plugins/](plugins/) | Android 위젯과 네이티브 설정 |
 
-- **Home tab** → [HomeScreen.tsx](src/screens/HomeScreen.tsx)
-  - Full-screen Skia scene (`GardenScene`): a floating island where each day of the year is one cell, 8×4 cells per month
-  - Over it, normal RN views: `YearSummary` (date, percent, 지난 날/남은 날 toggle, `ThemeSelector`) and `MonthBar`
-  - No scrolling. The layout is a 360-wide design scaled to fit between the status bar and the tab bar. On a low screen only the island gets narrower: the texts and the month bar keep the side margin of the other screens and do not go below 13–14
-- **Goals tab** → [DatesListScreen.tsx](src/screens/DatesListScreen.tsx)
-  - Fixed sky-colored header (`목표` + count + `+` add button), stack header hidden
-  - One continuous landscape in a `SectionList`: each active goal is a hill (`GoalListItem`) where a traveler walks to a flag, nearest target first. The text is the same on every hill; only the first hill's drawing is larger, with the sky above it. The last hill runs into a meadow with the arrived goals (`ArrivedGoalItem`), newest first, 3 shown until `N개 더 보기`. Trees and crops fill whatever height is left below
-  - `EmptyGoalPath` when nothing is active (no goals, or all arrived) or the goals could not be read; only the sky color while loading
-  - There is no detail screen: tapping a goal opens `GoalItemMenu` with its period, a field of one cell per day, and 수정 and 삭제 (only 삭제 for arrived goals). `⋮` is only an icon inside the same button
-  - `+` and 수정 open `AddEditGoalModal`
+목표의 상세 화면은 없다. 목표를 누르면 `GoalItemMenu` 시트가 열린다.
 
-The stack header is hidden (`DatesStackScreen`); `DatesList` renders its own fixed, sky-colored header.
+여러 곳에서 쓰는 훅과 함수:
 
-### State Management
+- [useTodayStr](src/hooks/useTodayStr.ts): 오늘 날짜 `YYYY-MM-DD`. 앱으로 돌아올 때와 자정에 바뀐다. 컴포넌트에서 `new Date()`로 오늘을 구하지 말고 이것을 쓴다.
+- [useJuaFont](src/hooks/useJuaFont.ts): 글꼴을 불러오고, 스타일에 쓸 `JUA_FONT`를 내보낸다. 먼저 그린 글자는 기본 글꼴로 남으므로 `AppContent`는 글꼴이 준비될 때까지 아무것도 그리지 않는다. 그동안은 스플래시가 덮는다.
+- [useReduceMotion](src/hooks/useReduceMotion.ts): 동작 줄이기 설정. 알기 전에는 `null`이다.
+- [dateUtils](src/utils/dateUtils.ts): `toDateStr`, `parseDateStr`, `fromDateStr`, `addDays`, `addMonths`(그 달의 말일로 맞춘다), `getDaysBetween`(양 끝을 모두 센다), `formatNearDate`(올해면 연도를 뺀다).
+- `parseDateStr`의 `month`는 **0부터** 센다. `new Date(year, month, day)`에 그대로 넘긴다.
+- [yearProgress](src/utils/yearProgress.ts), [goalProgress](src/utils/goalProgress.ts): 앱과 위젯이 함께 쓰는 진행률. 퍼센트를 내림해서, 올해는 12월 31일에만, 목표는 목표일부터 100%가 된다. 올해는 소수 한 자리까지 쓴다.
 
-No Redux or Context. Goals are managed via [useSavedDates.ts](src/hooks/useSavedDates.ts), delegating AsyncStorage I/O to [savedDatesStorage.ts](src/utils/savedDatesStorage.ts) (key `saved_dates`). Exposes `loadFailed`, `reload`, `add`, `update`, `remove`; each change reads the storage first if the initial load failed, so that a failed read never leads to a save that erases goals. Corrupted data is different: it is copied to a `saved_dates.backup.*` key and read as an empty list, so the reminders are canceled and the next save replaces it. A date that does not exist (such as month 13) is read as an empty string, and the list puts such a goal with the arrived ones. The hook schedules the reminders of all goals again after each change — never do it from screens.
-
-```typescript
-interface SavedDate {
-  id: string; // timestamp-based
-  title: string;
-  baseDate: string; // YYYY-MM-DD
-  targetDate: string; // YYYY-MM-DD
-}
-```
-
-`savedDatesStorage` migrates legacy items with a single `date` field into `baseDate`/`targetDate`.
-
-Theme is Zustand-persisted ([src/stores/themeStore.ts](src/stores/themeStore.ts)). `useTheme()` returns `{ theme, themeMode, isDark, setThemeMode }`; mode is `light | dark | system`, resolved via `useColorScheme()`. The store also passes it to `Appearance`, so that system dialogs follow the app's theme.
-
-### Theme & Garden Palette
-
-`src/theme.ts` defines two themes:
-
-- **Base**: `background`
-- **Goal list**: `goalInk`, `goalSubInk`, `goalCardBg`
-- **Home**: `homeInk`, `homeButtonBg`, `homeButtonActiveBg`, `homeButtonActiveInk`, `homePanelBg`, `homeMonthTrack`, `homeMonthBorder`, `homeCurrentMonth`
-
-Colors drawn by Skia (sky, grass, crops by month, `HILL_RAMPS` for the goal hills) and `tintNight`, which darkens the land at night, live in [gardenPalette.ts](src/constants/gardenPalette.ts), not in the theme.
-
-`Color = HexColor | RgbaColor`. The widget's texts take hex only, so keep `homeInk`, `goalInk` and `goalSubInk` on hex: [FillitGrassWidget.tsx](src/widgets/FillitGrassWidget.tsx) uses them.
-
-### Components
-
-**공통** (`src/components/common/`)
-
-- [StaticPicture.tsx](src/components/common/StaticPicture.tsx) — memoized `SkiaPictureView`. Use it when the parent re-renders often: the plain view redraws the same picture on every parent render.
-
-**홈 텃밭** (`src/components/home/`)
-
-- [YearSummary.tsx](src/components/home/YearSummary.tsx), [MonthBar.tsx](src/components/home/MonthBar.tsx) — RN overlay; both take `scale`.
-- [garden/GardenScene.tsx](src/components/home/garden/GardenScene.tsx) — plays the intro on first mount, on date change and on tap, then stops after 6s. It adds up the time between frames, so it waits while the permission dialog covers the app. Respects reduce motion.
-- `garden/scene.ts` → `island.ts`, `backdrop.ts`, `plants.ts` — drawing code on top of the small helpers in `brush.ts`. Code that the widget also draws (plants, figures, hills, sun, moon) takes `Shapes`, the part of the brush that `widgets/svgBrush.ts` implements for SVG too; do not use the Skia canvas there. Everything static is baked into images once (`bake`); a frame only moves those images. The sky has few shapes, so it is a recorded picture instead of a screen-sized image.
-- `garden/ground.ts` — the tab bar's ground, house and flag. A single static picture, so it is not baked. The theme sheet reuses its turf, hill and season decorations. `getSeasonName` in `garden/plants.ts` decides the season; snow on the ground (`SNOW_TIMES`) and the end of the falling leaves have their own dates.
-- [ThemeSheet.tsx](src/components/home/ThemeSheet.tsx) + `garden/themeWindows.ts` — the theme sheet: the ground rises and three windows in the soil (day / half day, half night / night) pick the theme. The ground follows the date. `getThemeSheetLayout` places both the picture and the RN text. `SheetHost` in `AppContent` draws it (and `AppInfoSheet`, `GoalItemMenu`, `AddEditGoalModal`) over the whole app instead of in a `Modal`: a `Modal` window colors the Android 3-button bar by the phone's setting, which left a white strip under the soil. The open sheets are in one store, [sheetStore.ts](src/stores/sheetStore.ts), with a field for each, because one opens while another still closes. `AppContent` closes every sheet but `AddEditGoalModal` whenever the navigation state changes, so that a widget deep link or a tapped notification does not leave them over another screen. `AddEditGoalModal` stays open, because closing it would lose what the user typed. When Android makes the screen again (language or display size changed), `AppContent` closes all of them: the form would save into the list of the old screen, and the next save would erase that goal.
-- [AppInfoSheet.tsx](src/components/home/AppInfoSheet.tsx) — opened by `앱 정보` at the bottom of the theme sheet: whether notifications are on and the way to turn them on, how to add the widget, privacy, contact, licenses and the version (from `package.json`, which `app.config.js` reads too). On start the app asks for the notification permission only while `canAskAgain` is true: otherwise Android opens an invisible permission screen that pauses the app at every start. After that, this sheet is the way, and `offerNotifications` says once, after a goal is saved, that they are off. When a library is added, add its license to [licenses.ts](src/constants/licenses.ts).
-
-Skia without `react-native-reanimated`:
-
-- [metro.config.js](metro.config.js) replaces Skia's video module with an empty one, because it calls Reanimated at import time.
-- Use `SkiaPictureView` with a picture from its first render, not `<Canvas>`. `<Canvas>` can make Skia draw on the JS thread and crash Android.
-
-`assets/fonts/Jua-Subset.ttf` holds only `0123456789.%지남음일오늘` and is only for the text Skia draws in `GardenScene`. Skia has no fallback font, so other characters would be missing. RN text uses the full `Jua-Regular.ttf`.
-
-**목표 domain**
-
-- [GoalListItem.tsx](src/components/goals/GoalListItem.tsx) — memoized hill row. RN views paint the hill colors, a transparent Skia strip draws the ridge, crops, traveler and flag, and RN text goes on top. Each row also paints the previous hill's bottom color behind its ridge, so rows join without a seam.
-- [ArrivedGoalItem.tsx](src/components/goals/ArrivedGoalItem.tsx), [EmptyGoalPath.tsx](src/components/goals/EmptyGoalPath.tsx) — arrived goal card, and the scene shown when there is no active goal to show.
-- `goals/scene/hills.ts`, `goals/scene/figures.ts` — static drawing code, reusing the home garden's brush, plants, seasons and flag. The date sets the season (colors change a little every day; clothes and props change with the season), the target month sets the crop.
-- `goals/scene/field.ts` — the goal's field in `GoalItemMenu`. `getFieldLayout` picks the columns and cell size by the number of days. The picture is larger than the field by `FIELD_BLEED`, because plants and the flag stick out and a Skia view clips at its edge.
-- [GoalItemMenu.tsx](src/components/goals/GoalItemMenu.tsx) — the goal's hill on top of deep soil, with the period, the field and the buttons in the soil. The field is left out when the sheet would not leave room above it to tap: edits can move the target again and again, so a goal has no maximum length. It must open for goals with an empty or broken date too, so that they can be deleted; it then shows only the title and 삭제. Do not call `getHillColors` there, it throws on a `NaN` month.
-- [AddEditGoalModal.tsx](src/components/goals/AddEditGoalModal.tsx) — add/edit sheet (not a `Modal`): the hill on top, name, start and target boxes and the calendar in the soil. The calendar is always open, so the sheet does not change height and the keyboard covers only the calendar and the buttons; there is no keyboard avoidance. It uses smaller sizes when the screen is low, and everything above the buttons scrolls when it still does not fit. `DatesListScreen` opens it and passes the save function: do not call `useSavedDates` in the sheet, each call has its own list.
-- [SimpleCalendar.tsx](src/components/goals/SimpleCalendar.tsx) — month calendar where each day is a soil tile; the days from start to target take the color of the target month's crop. Tapping the year and month shows the twelve months instead, and the arrows then move by a year; the days keep their place, so the sheet does not change height. Dates are passed as `YYYY-MM-DD` strings so that `React.memo` works while typing.
-- [HillBackdrop.tsx](src/components/goals/HillBackdrop.tsx) — hill colors, gradient and drawing behind the text; shared by `GoalListItem`, `GoalItemMenu` and `AddEditGoalModal`.
-- [SoilButton.tsx](src/components/goals/SoilButton.tsx) — thick button of the goal sheets.
-
-**루트**
-
-- [ThemeSelector.tsx](src/components/ThemeSelector.tsx) — gear button on Home; opens `ThemeSheet`.
-- [BottomSheet.tsx](src/components/common/BottomSheet.tsx) — backdrop and sliding frame of the four sheets; no `Modal`, so render it from `SheetHost`. Spread the values of `useBottomSheet` into it. The backdrop takes presses only after the sheet is fully up, so that a double tap on a goal does not close it. Give `headingRef` to the title: the screen reader moves there when the sheet is up.
-
-### Hooks
-
-**공통** (`src/hooks/`)
-
-- [useTodayStr.ts](src/hooks/useTodayStr.ts) — `todayStr: "YYYY-MM-DD"`; refreshes on app foreground and at midnight.
-- [useJuaFont.ts](src/hooks/useJuaFont.ts) — exports `JUA_FONT` for styles and loads the font. `AppContent` draws nothing until then, because text drawn earlier would keep the default font; the splash screen covers the wait.
-- [useReduceMotion.ts](src/hooks/useReduceMotion.ts) — reduce-motion setting; `null` until known.
-- [useSavedDates.ts](src/hooks/useSavedDates.ts) — goal CRUD + notifications.
-- [useBottomSheet.ts](src/hooks/useBottomSheet.ts) — open/close animation of a sheet that is mounted only while open; slides by the measured height.
-- [useHomeLayout.ts](src/hooks/useHomeLayout.ts) — scale and position of the 360-wide home design, shared by `HomeScreen` and the tab bar; exports `TAB_BAR_SPACE` and `HOME_SIDE_MARGIN`.
-
-**목표 도메인** (`src/hooks/goals/`)
-
-- `useCalendarGrid` — the weeks of a month.
-- `useGoalForm` — values and date rules of the add/edit sheet and what its calendar shows: the target is from tomorrow and after the start, up to three years from today; the start can be up to one year ago; dates a goal already has stay valid.
-
-### Navigation — Ground Tab Bar
-
-`RootTabNavigator` uses a **custom `tabBar` prop** ([GroundTabBar.tsx](src/navigation/GroundTabBar.tsx)) because RN 7's default `tabBarStyle.position: "absolute"` is unreliable. The bar is the ground at the bottom of the screen: the house is `홈`, the flag is `목표`, and the active one is larger with its name on a cream sign. Its colors and plants follow the date. The drawing is Skia; the names are RN `Text`.
-
-`HomeScreen` fits its layout above the tab bar. Scrolling screens reserve bottom space:
+스크롤되는 화면은 탭 바에 가리지 않게 아래 여백을 둔다:
 
 ```ts
 const TAB_BAR_RESERVE = TAB_BAR_SPACE + 20;
-// ... contentContainerStyle: { paddingBottom: TAB_BAR_RESERVE + insets.bottom }
+// contentContainerStyle: { paddingBottom: TAB_BAR_RESERVE + insets.bottom }
 ```
 
-`DatesListScreen` also fades its list into the background just above the ground, so cards do not run behind the house and flag.
+## 작성 규칙
 
-`GroundTabBar` and the widget setup screen set the system button color with [useLightSystemButtons.ts](src/hooks/useLightSystemButtons.ts) on Android 10+ (older versions paint the system bar themselves): always light, because the soil is dark in both themes. Android resets it when the system theme changes, so the effect also depends on `useColorScheme()`. `androidNavigationBar.enforceContrast: false` in [app.config.js](app.config.js) removes the dark scrim Android puts behind the 3 buttons. It is a native setting: rerun prebuild to apply it locally.
+### 글꼴과 글자 크기
 
-### Constants & Utilities
+- 크기는 다음만 쓰고 중간 크기를 더하지 말 것: 13(라벨, 요일, 설명), 14(날짜, 안내), 16(버튼, 입력값), 20(시트와 빈 화면의 제목), 22(화면 제목).
+- 크기의 예외: 큰 숫자와 그 단위, 화면에 맞춰 크기가 바뀌는 홈, 위젯과 위젯을 고르는 화면, 그림이나 정해진 높이에 맞춘 글자(말풍선, 팻말, 목록의 17.5 목표 이름).
+- 글꼴은 크기가 아니라 역할로 나눈다. 세 번째 글꼴을 더하지 말고, 한 구절 안에서 둘을 섞지 말 것.
+  - `fontFamily: JUA_FONT`: 제목, 목표 이름, 버튼, 숫자와 그 단위, 입력값, 팻말과 말풍선, 홈 맨 위의 날짜, 강조하는 글자
+  - 폰의 기본 글꼴과 `fontWeight: "500"`: 그 밖의 날짜, 라벨, 요일, 안내
+- Jua에 없는 글자(드문 음절, 한자, 이모지)는 기본 글꼴로 나온다.
+- 큰 글자 설정의 한도는 [fontScale.ts](src/constants/fontScale.ts)에 있다. `MAX_FONT_SCALE`은 큰 숫자와 제목, `SHEET_MAX_FONT_SCALE`은 시트의 글자에 쓴다.
+- Android에서 `maxFontSizeMultiplier`는 `lineHeight`가 커지는 것을 막지 못한다. `lineHeight`가 있는 글자는 다음처럼 한다.
+  - 커지면 안 되면 `allowFontScaling={false}`를 쓴다.
+  - 한도까지 커져도 되면, 글자 크기 설정이 한도를 넘을 때 `lineHeight`를 뺀다(목표 시트의 `naturalLine`).
+- `TextInput`에서는 `lineHeight`를 `undefined`로 덮어쓰지 말 것. 글자가 보이지 않는다(`AddEditGoalModal`의 `inputLine`).
 
-- [src/constants/fontScale.ts](src/constants/fontScale.ts) — `MAX_FONT_SCALE` (large numbers and headings), `SHEET_MAX_FONT_SCALE` (text in the bottom sheets).
-- [src/constants/press.ts](src/constants/press.ts) — `PRESSED_OPACITY`, `LIST_PRESS_DELAY`.
-- [src/constants/gridConstants.ts](src/constants/gridConstants.ts) — `WEEKDAYS`.
-- [src/utils/yearProgress.ts](src/utils/yearProgress.ts) — `getYearProgress(date)` (one-decimal percent, floored so 100% appears only on Dec 31), `getMonthSpans(year)`.
-- [src/utils/goalProgress.ts](src/utils/goalProgress.ts) — `getGoalProgress`: days, percent (floored, so 100% appears only from the target day) and `status` (waiting, walking, today, arrived) of a goal, for the screens and the widget.
-- [src/utils/dateUtils.ts](src/utils/dateUtils.ts) — `toDateStr`, `parseDateStr` (returns `month` **0-indexed**), `fromDateStr`, `addDays`, `addMonths` (clamps to the end of the month), `getDaysBetween` (counts both ends), `formatNearDate` (leaves out the year when it is this year).
+### 문구, 여백, 누름 표시
 
-### Android Widget System
+- 날짜 두 개는 `시작일`과 `목표일`로 쓴다. 목표일이 지난 목표는 `도착`이다. 이뤘는지는 앱이 모르므로 `완료`라고 쓰지 말 것.
+- 화면의 문장은 해요체로 끝낸다.
+- 새 여백은 4의 배수로 하고, 2와 6은 작은 틈에만 쓴다. 지금 있는 값은 그림이나 높이 계산에 맞춘 것이 많으니 반올림하지 말 것.
+- 누를 수 있는 것은 모두 눌림을 보여준다. 두꺼운 버튼은 내려가고, 나머지는 `PRESSED_OPACITY`로 흐려진다([press.ts](src/constants/press.ts)).
+- 스크롤되는 목록 안에서는 `LIST_PRESS_DELAY`만큼 기다려, 스크롤할 때 번쩍이지 않게 한다.
+- 두 곳은 흐려지지 않는다. 홈의 정원은 연출로 답하고, 이름 칸은 입력으로 포커스만 넘긴다.
 
-- [FillitGrassWidget.tsx](src/widgets/FillitGrassWidget.tsx) — `YearWidget` (a field of one cell per day) and `GoalWidget` (the hill with the traveler): one SVG picture with `TextWidget` texts over it. The picture takes the click and the screen reader sentence.
-- [widgetPictures.ts](src/widgets/widgetPictures.ts) — layouts and SVG pictures for the widget's size. A low widget gets a simpler layout: the year loses the month numbers, and the goal keeps only a path with the traveler, which shrinks when one row is very low so that the plants and the flag stay below the texts, also with a large font setting. The sizes in `app.config.js` decide what the launcher allows: with a `minWidth` wider than all columns of the home screen the widget is missing from the picker, and `minHeight` must be lower than one row of the landscape home screen (about 63dp), or the widget cannot be made one row high. `maxResizeHeight` in `app.config.js` stops it at about two rows (Android 12+), because a taller one only gains empty soil or sky.
-- [svgBrush.ts](src/widgets/svgBrush.ts) — `Shapes` that writes SVG, so the widget draws with the app's own code.
-- [widgetDataHelpers.ts](src/widgets/widgetDataHelpers.ts) — `findWidgetGoal` and the texts of the widget and the setup screen.
-- [widget-task-handler.tsx](src/widgets/widget-task-handler.tsx) — `renderFillitWidget(info, goals)` returns `{ light, dark }`; `updateFillitWidgets()` redraws every placed widget if the date, the font size setting or the goals changed. `AppContent` calls it when the app goes to the background, because drawing the widgets on start or during use delays the screens.
-- [widget-config.ts](src/widgets/widget-config.ts) — `WidgetConfig`, `widgetConfigKey(id)`, `readWidgetConfig(id)`. Only the goal's id is stored; title and dates always come from `saved_dates`. A widget whose goal was deleted shows the year.
-- [WidgetConfigurationScreen.tsx](src/widgets/WidgetConfigurationScreen.tsx) — setup screen where the user picks the year or a goal; also opened by reconfiguring a placed widget. Pictures in `setupPictures.ts`; `AppInfoSheet` uses its ground too.
+### 코드
 
-The widget's name reaches an existing `android/` folder only with `npx expo prebuild --platform android --clean`: the library's plugin skips a receiver that is already there.
+- 유틸, 컴포넌트, 훅을 만들기 전에 같은 것이 있는지 먼저 찾는다.
+- 아이콘은 `import Ionicons from "@expo/vector-icons/Ionicons"`로 불러온다. 패키지 루트에서 불러오면 모든 아이콘 글꼴이 앱에 들어간다.
+- `useMemo`, `useCallback`, `React.memo`를 미리 넣지 말 것. 무거운 계산, 메모한 자식에게 넘기는 참조, 목록의 항목에만 쓴다.
+- Android에서 배경색을 나중에 받는 뷰는 둥근 모서리를 잃을 수 있다. `collapsable={false}`를 준다(`SimpleCalendar`의 칸).
+- Android에서 둥근 뷰의 `boxShadow`는 네모로 그려질 수 있다. 작고 둥근 요소에 그림자를 넣으면 기기에서 확인한다.
 
-The widget follows the phone's dark setting, not the app's theme, because Android switches between the two pictures itself.
+## 커밋
 
-The picture in the widget picker is `assets/widget-preview.png` (`previewImage`).
-
-The setup screen runs in its own activity, outside `App`: it needs its own `SafeAreaProvider` and `useJuaFont`, and hooks of React Navigation crash there. It handles the back button itself, because otherwise the running app behind it takes the press. Update the widget with `requestWidgetUpdateById`, not the screen's `renderWidget` prop: in the installed version the prop cannot draw `{ light, dark }`.
-
-Click uses `clickAction="OPEN_URI"` with `fillit://` deep links. A goal widget opens the goal list; `DateDetail` stays as an `alias` of `DatesList` in the linking config for widgets drawn before the detail screen was removed.
-
-### Native Plugin & Midnight Auto-Update
-
-- [plugins/withFillitNative.js](plugins/withFillitNative.js) — registers the receiver, injects `scheduleNextMidnight()` into `MainApplication.onCreate`, and `onNewIntent` into `MainActivity`: without it, a widget tapped after Android killed the app in the background opens Home instead of the goal list. It also keeps the screens alive when the font size or the window size changes (`configChanges`; after a font size change React Native measures texts with the old size and cuts them off until a restart, and this limits it to the texts that are drawn again; the display density is left out, because Skia keeps the old one until a restart), locks the widget's setup screen to portrait, and sets the window and dialog colors. It stops prebuild when it cannot find the place to change. It must stay first in `plugins`: the later ones run first, and it changes what they add. The deep link (`scheme`) and the permissions, including the blocked ones the template adds, are in [app.config.js](app.config.js)
-- [plugins/templates/MidnightWidgetUpdateReceiver.kt](plugins/templates/MidnightWidgetUpdateReceiver.kt) — redraws the widgets at midnight in the phone's time zone and reschedules. Without the exact alarm permission it sets two alarms, one that also comes while the phone sleeps (up to an hour late) and one within ten minutes; the first to come moves both. While a phone lies on its side it tries again every 15 minutes, because the library draws for the current orientation and the picture would be cut off once upright. It runs also after a reboot and when the time zone or the clock changes. Hermes can keep the old time zone until the app process ends, so right after a trip the date may still follow the old zone.
-
-After `npx expo prebuild --platform android --clean`, the Kotlin file lands in the Android package path and the manifest is updated.
-
-### Build Profiles (eas.json)
-
-| Profile       | Output     | Use                 |
-| ------------- | ---------- | ------------------- |
-| `development` | Dev Client | Local development   |
-| `preview`     | APK        | Device install / QA |
-| `production`  | AAB        | Play Store. EAS raises the version code by itself |
-
-## Code Guidelines
-
-- Import icons as `import Ionicons from "@expo/vector-icons/Ionicons"`. The package root pulls every icon font into the app.
-- Before creating a new utility/component/hook, check if an equivalent already exists.
-- Always use `useTodayStr()` instead of `new Date()` directly in components — it refreshes on app foreground and at midnight.
-- `parseDateStr(str)` returns `month` as **0-indexed**. Pass it directly to `new Date(year, month, day)`.
-- Text sizes: 13 (labels, weekdays, captions), 14 (dates, hints), 16 (buttons, input values), 20 (sheet and empty-state titles), 22 (screen title). Do not add sizes in between. Exceptions are the large numbers with their units, the scaled home, the widget and its setup screen, and text fitted to a drawing or a fixed height (bubbles, signs, the 17.5 goal title in the list).
-- Two fonts, split by role and not by size: `fontFamily: JUA_FONT` (titles, goal names, buttons, numbers with their units, input values, signs and bubbles, the date at the top of Home, anything emphasized) and the phone's default font with `fontWeight: "500"` (other dates, labels, weekdays, hints). Do not add a third font, and do not mix the two inside one phrase. Never set `fontWeight` together with `JUA_FONT`: Jua has one weight, and Android falls back to the default font for 700. Characters missing from Jua (rare syllables, hanja, emoji) come from the default font. The widget and its setup screen follow the same split, but a widget text names the font file, `Jua-Regular`, which the `react-native-android-widget` plugin copies into the native app.
-- Everything that can be pressed shows it: buttons with a thick edge move down, the rest fade to `PRESSED_OPACITY`. What sits in a scrolling list waits `LIST_PRESS_DELAY`, so that it does not flash while scrolling. Two places do not fade: the home garden, which answers with its intro, and the name box, which only passes the focus to its input.
-- `maxFontSizeMultiplier` does not limit `lineHeight` on Android. Use `allowFontScaling={false}` for a text that has a `lineHeight` and must not grow, or leave the `lineHeight` out above the limit (`naturalLine` in the goal sheets). In a `TextInput`, do not override it with `undefined`: the text becomes invisible (`inputLine` in `AddEditGoalModal`).
-- Words: `시작일` and `목표일` for the two dates, `도착` for a goal whose target has passed (the app does not know if it was achieved, so not `완료`). Sentences end in 해요체.
-- New spacing is a multiple of 4; 2 and 6 only for small gaps. Existing values often fit a drawing or a height calculation, so do not round them.
-- Do not add `useMemo`, `useCallback`, or `React.memo` preemptively. Use only for expensive computation, stable refs required by a memoized child, or `FlatList` items.
-- Notification scheduling is handled automatically by `useSavedDates` (after each change) and `AppContent` (on start). Do not schedule reminders from screens or components.
-- The app does not ask for the exact alarm permission on purpose. Without it, reminders come between 9 and 10, or later in Doze.
-- On Android a view that gets its background color only later can lose its rounded corners; set `collapsable={false}` (see the tiles in `SimpleCalendar`).
-- Android `boxShadow` on circular views can render as a square — verify on device after adding shadows to small round elements (e.g. calendar day pills, tab bar dots).
-- Widget text and backgrounds only accept hex colors.
-
-## Commit Convention
-
-Conventional commits with Korean or English messages. Common prefixes: `feat:`, `fix:`, `chore:`, `style:`, `refactor:`, `perf:`. Scope examples: `feat(widget):`, `feat(android):`, `style(home):`, `fix(widget):`.
+Conventional commits 형식에 한국어 메시지를 쓴다. 접두사는 `feat:`, `fix:`, `chore:`, `style:`, `refactor:`, `perf:`, `docs:`이고, scope는 보통 붙이지 않는다.
