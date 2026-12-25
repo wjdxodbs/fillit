@@ -13,6 +13,8 @@ import type { Viewport } from "./backdrop";
 import { SCENE_DURATION, createGardenScene } from "./scene";
 
 const FONT_WAIT_MS = 3000;
+/** 장면 사이가 이보다 길면 권한 창 등에 가려 멈췄던 것이다. 그동안은 연출도 멈춘다 */
+const MAX_FRAME_MS = 100;
 
 type GardenSceneProps = {
   progress: YearProgress;
@@ -37,9 +39,9 @@ export function GardenScene({
   );
   const [replayCount, setReplayCount] = useState(0);
   const [picture, setPicture] = useState<SkPicture | null>(null);
-  const playback = useRef<{ key: string; startedAt: number | null }>({
+  const playback = useRef<{ key: string; seconds: number | null }>({
     key: "",
-    startedAt: null,
+    seconds: null,
   });
 
   // Android의 Skia는 파일을 못 읽어도 실패를 알리지 않으므로 기다리는 시간을 정해 둔다
@@ -72,21 +74,24 @@ export function GardenScene({
   useEffect(() => {
     if (!drawFrame || !isFocused || reduceMotion === null) return;
     if (playback.current.key !== playbackKey) {
-      playback.current = { key: playbackKey, startedAt: null };
+      playback.current = { key: playbackKey, seconds: null };
     }
     let frameId = 0;
+    let lastFrameAt: number | null = null;
     const tick = (now: number) => {
-      playback.current.startedAt ??= now;
+      const elapsed = Math.min(now - (lastFrameAt ?? now), MAX_FRAME_MS);
+      lastFrameAt = now;
       const seconds = reduceMotion
         ? SCENE_DURATION
         : Math.min(
-            (now - playback.current.startedAt) / 1000,
+            (playback.current.seconds ?? 0) + elapsed / 1000,
             SCENE_DURATION,
           );
+      playback.current.seconds = seconds;
       setPicture(drawFrame(seconds));
       if (seconds < SCENE_DURATION) frameId = requestAnimationFrame(tick);
     };
-    if (playback.current.startedAt === null && !reduceMotion) {
+    if (playback.current.seconds === null && !reduceMotion) {
       // 첫 장면은 이미지를 GPU로 올리느라 오래 걸리므로 다 그려진 다음부터 시간을 잰다
       setPicture(drawFrame(0));
       frameId = requestAnimationFrame(() => {
@@ -105,7 +110,7 @@ export function GardenScene({
       accessibilityRole="imagebutton"
       accessibilityLabel={`${progress.year}년 ${progress.gonePercent}% 지남, ${progress.day}일 지남, ${progress.remaining}일 남음`}
       accessibilityHint={
-        reduceMotion ? undefined : "텃밭이 자라는 모습을 다시 봅니다"
+        reduceMotion ? undefined : "텃밭이 자라는 모습을 다시 봐요"
       }
     >
       {/*
