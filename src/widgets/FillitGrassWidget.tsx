@@ -177,7 +177,7 @@ export function YearWidget({ size, todayStr, isDark }: WidgetProps) {
   const layout = getYearWidgetLayout(size);
   return (
     <WidgetFrame
-      svg={createYearSvg(size, progress, isDark)}
+      svg={createYearSvg(size, getTextScale(), progress, isDark)}
       label={texts.spoken}
       clickUrl="fillit://Home"
     >

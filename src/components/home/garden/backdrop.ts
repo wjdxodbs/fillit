@@ -338,10 +338,15 @@ function getParticleKind(progress: number, isDark: boolean) {
 const PETAL_COLORS = ["#ff9fc0", "#ffd0df"];
 const LEAF_COLORS = ["#e4602a", "#f5a53a", "#b8341a"];
 
-/** 눈, 꽃잎, 낙엽, 반딧불이. top부터 350 높이 안에서 흩날린다 */
+/** 눈, 꽃잎, 낙엽, 반딧불이. top부터 height 안에서 흩날린다 */
 export function drawParticles(
   b: Shapes,
-  { left, top, width }: Omit<Viewport, "height">,
+  {
+    left,
+    top,
+    width,
+    height = 350,
+  }: Omit<Viewport, "height"> & { height?: number },
   progress: number,
   seconds: number,
   isDark: boolean,
@@ -358,7 +363,7 @@ export function drawParticles(
         Math.sin(seconds * 0.9 + i) * 9 +
         width) %
         width);
-    const y = top + ((seededRandom(i, 2) * 350 + seconds * speed) % 350);
+    const y = top + ((seededRandom(i, 2) * height + seconds * speed) % height);
     if (kind === "snow") {
       b.circle(x, y, 1.4 + seededRandom(i, 4) * 1.8, "#ffffff");
     } else if (kind === "firefly") {

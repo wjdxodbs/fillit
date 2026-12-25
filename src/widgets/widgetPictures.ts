@@ -41,7 +41,8 @@ const LOW_GROUND_HEIGHT = 14;
 const LOW_SCENE_HEIGHT = 58;
 /** 이보다 줄이면 언덕에 심을 작물이 끝없이 늘어난다. 가로 화면의 낮은 줄에서 닿을 수 있다 */
 const LOW_MIN_SCALE = 0.3;
-const SUN_TOP = 26;
+/** 해의 둘레 빛이 위 가장자리에서 잘리지 않는 높이 */
+const SUN_TOP = 36;
 /** 맨 위의 눈송이가 가장자리에서 잘리지 않는 높이 */
 const FALLING_TOP = 12;
 
@@ -154,6 +155,8 @@ const CELL_GAP = 0.8;
 const MONTH_GAP = 3.4;
 /** 위젯이 높으면 칸을 늘인다. 이보다 길면 칸이 막대처럼 보인다 */
 const MAX_CELL_STRETCH = 1.6;
+/** 글자와 날리는 눈 사이의 틈 */
+const SKY_GAP_MARGIN = 8;
 const TURF_HEIGHT = 7;
 const SCALLOP_WIDTH = 18;
 /** 달 숫자 한 줄의 높이 */
@@ -194,9 +197,26 @@ export function getYearWidgetLayout({ width, height }: WidgetSize) {
   };
 }
 
+/**
+ * 왼쪽의 연도, 남은 날과 오른쪽의 숫자 사이에 빈 하늘. 눈이나 꽃잎은 여기에만 날린다.
+ * 글자에 닿으면 98.3이 98:3처럼 보일 수 있다
+ */
+function getYearSkyGap(
+  { width }: WidgetSize,
+  { isLow, soilTop }: { isLow: boolean; soilTop: number },
+  textScale: number,
+) {
+  // 세 자리 남은 날과 두 자리 퍼센트일 때의 폭. 숫자는 글자 크기 설정을 따르지 않는다
+  const left = WIDGET_MARGIN + (isLow ? 128 : 62) * textScale + SKY_GAP_MARGIN;
+  const right = WIDGET_MARGIN + (isLow ? 110 : 132) + SKY_GAP_MARGIN;
+  const top = isLow ? 6 : FALLING_TOP;
+  return { left, top, width: width - left - right, height: soilTop - top - 4 };
+}
+
 /** 하루가 한 칸인 올해의 밭 */
 export function createYearSvg(
   size: WidgetSize,
+  textScale: number,
   progress: YearProgress,
   isDark: boolean,
 ): string {
@@ -207,13 +227,8 @@ export function createYearSvg(
 
   return createSvg(size, (b) => {
     drawSky(b, height, date);
-    drawParticles(
-      b,
-      { left: 0, top: FALLING_TOP, width },
-      progress.ratio,
-      0,
-      isDark,
-    );
+    const gap = getYearSkyGap(size, layout, textScale);
+    if (gap.width > 0) drawParticles(b, gap, progress.ratio, 0, isDark);
     b.gradient(
       soilTop,
       height - soilTop,
