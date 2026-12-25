@@ -1,26 +1,40 @@
 const { version } = require("./package.json");
 
+// 두 위젯에 같은 값
+const gardenWidget = {
+  description: "올해의 밭이나 목표까지 가는 길",
+  // 홈 화면의 칸을 다 합친 너비가 이보다 좁으면 위젯 목록에 나오지 않는다
+  minWidth: "250dp",
+  targetCellWidth: 4,
+  // 갤럭시는 최대 높이를 정해도 세 줄까지 늘어난다. 크기를 바꾸지 못하게 하고 두 크기를 따로 둔다
+  resizeMode: "none",
+  updatePeriodMillis: 0,
+  widgetFeatures: "reconfigurable",
+};
+
 const widgetConfig = {
   // 위젯은 앱이 불러온 글꼴을 쓰지 못해 네이티브 앱에도 넣는다
   fonts: ["./assets/fonts/Jua-Regular.ttf"],
+  // 이름을 바꾸면 이미 놓인 위젯이 사라진다. 더하거나 빼면 widget-task-handler.tsx와 자정 receiver도 고친다
   widgets: [
     {
+      ...gardenWidget,
       name: "FillitGrass",
-      label: "정원 (Fillit)",
-      description: "올해의 밭이나 목표까지 가는 길",
+      label: "정원 4x2",
       previewImage: "./assets/widget-preview.png",
-      // 홈 화면의 칸을 다 합친 너비가 이보다 좁으면 위젯 목록에 나오지 않는다
-      minWidth: "250dp",
-      // 한 줄까지 줄일 수 있는 높이. 런처가 가로 화면의 낮은 줄(63dp쯤)로도 따지므로 그보다 작아야 한다.
-      // 처음 크기는 아래의 칸 수로 정해진다(Android 12부터)
-      minHeight: "40dp",
-      targetCellWidth: 4,
+      // 이 높이가 가로 화면의 낮은 줄로 세 줄이 되면 런처가 아래의 칸 수를 버리고 세 줄로 놓는다.
+      // 더 낮추면 칸 수를 모르는 Android 11 이하에서 한 줄이 될 수 있다
+      minHeight: "80dp",
       targetCellHeight: 2,
-      // 더 높으면 빈 흙과 하늘만 늘어난다. 런처가 칸 단위로 올림하므로 대개 두 줄에서 멈춘다
-      maxResizeHeight: "180dp",
-      resizeMode: "horizontal|vertical",
-      updatePeriodMillis: 0,
-      widgetFeatures: "reconfigurable",
+    },
+    {
+      ...gardenWidget,
+      name: "FillitGrassLow",
+      label: "정원 4x1",
+      previewImage: "./assets/widget-preview-low.png",
+      // 런처가 가로 화면의 낮은 줄(63dp쯤)로도 따지므로 그보다 작아야 한 줄이 된다
+      minHeight: "40dp",
+      targetCellHeight: 1,
     },
   ],
 };

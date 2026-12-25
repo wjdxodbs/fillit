@@ -2,6 +2,7 @@ import React from "react";
 import { PixelRatio } from "react-native";
 import {
   requestWidgetUpdate,
+  requestWidgetUpdateById,
   type WidgetInfo,
   type WidgetTaskHandlerProps,
 } from "react-native-android-widget";
@@ -11,7 +12,8 @@ import { readSavedDates } from "../utils/savedDatesStorage";
 import { GoalWidget, YearWidget } from "./FillitGrassWidget";
 import { findWidgetGoal } from "./widgetDataHelpers";
 
-export const WIDGET_NAME = "FillitGrass";
+/** 4x2와 4x1. app.config.js에 등록한 이름과 같아야 한다 */
+const WIDGET_NAMES = ["FillitGrass", "FillitGrassLow"];
 
 /** 위젯 하나를 폰의 라이트와 다크 두 모습으로 그린다 */
 export async function renderFillitWidget(
@@ -48,28 +50,36 @@ export async function updateFillitWidgets(): Promise<void> {
     goals,
   ]);
   if (state === drawnState) return;
-  await requestWidgetUpdate({
-    widgetName: WIDGET_NAME,
-    renderWidget: (info) => renderFillitWidget(info, goals),
-  });
+  await Promise.all(
+    WIDGET_NAMES.map((widgetName) =>
+      requestWidgetUpdate({
+        widgetName,
+        renderWidget: (info) => renderFillitWidget(info, goals),
+      }),
+    ),
+  );
   drawnState = state;
 }
 
 export async function widgetTaskHandler({
-  widgetInfo,
+  widgetInfo: { widgetName, widgetId },
   widgetAction,
-  renderWidget,
 }: WidgetTaskHandlerProps) {
-  if (widgetInfo.widgetName !== WIDGET_NAME) return;
+  if (!WIDGET_NAMES.includes(widgetName)) return;
 
   switch (widgetAction) {
     case "WIDGET_ADDED":
     case "WIDGET_UPDATE":
-    case "WIDGET_RESIZED":
-      renderWidget(
-        await renderFillitWidget(widgetInfo, await readSavedDates()),
-      );
+    case "WIDGET_RESIZED": {
+      const goals = await readSavedDates();
+      // 넘겨받은 크기는 일이 접수된 때의 것이다. 그사이 크기가 바뀌면 그림이 틀보다 좁아지므로 지금 크기를 다시 읽는다
+      await requestWidgetUpdateById({
+        widgetName,
+        widgetId,
+        renderWidget: (info) => renderFillitWidget(info, goals),
+      });
       break;
+    }
     default:
       break;
   }

@@ -27,9 +27,11 @@ paths:
 ## 위젯 크기와 이름 (`app.config.js`)
 
 - `minWidth`: 홈 화면의 칸을 모두 합친 너비보다 넓으면 위젯이 선택 목록에 나오지 않는다.
-- `minHeight`: 가로 홈 화면의 한 줄(약 63dp)보다 낮아야 한다. 아니면 위젯을 한 줄 높이로 줄일 수 없다.
-- `maxResizeHeight`: 약 두 줄에서 멈추게 한다(Android 12 이상). 더 높으면 빈 흙이나 하늘만 늘어난다.
-- 선택 목록의 그림은 `assets/widget-preview.png`(`previewImage`)다.
+- 위젯은 4x2(`FillitGrass`)와 4x1(`FillitGrassLow`) 두 개이고, 크기를 바꿀 수 없다(`resizeMode: "none"`). 갤럭시(One UI)에서는 `maxResizeHeight`를 정해도 세 줄까지 늘어났고, 세 줄이면 빈 흙이나 하늘만 늘어난다.
+- 두 위젯은 그리는 코드가 같다. 배치는 이름이 아니라 높이로 고른다.
+- 위젯 이름은 `app.config.js`, `widget-task-handler.tsx`, `MidnightWidgetUpdateReceiver.kt`에 있다. 하나라도 빠지면 그 위젯은 그려지지 않거나 자정에 바뀌지 않는다. 이름을 바꾸면 이미 놓인 위젯이 홈 화면에서 사라진다.
+- `minHeight`: 4x1은 가로 홈 화면의 한 줄(약 63dp)보다 낮아야 한 줄로 놓인다. 4x2의 80dp는 가로 줄로 재도 두 줄이 되는 값이다. 세 줄이 될 만큼 높이면 런처가 `targetCellHeight`를 버리고 세 줄로 놓을 수 있고, 더 낮추면 칸 수를 읽지 않는 Android 11 이하에서 한 줄로 놓일 수 있다.
+- 선택 목록의 그림은 `assets/widget-preview.png`와 `assets/widget-preview-low.png`(`previewImage`)다.
 - 이미 있는 `android/` 폴더에는 `prebuild --clean`으로만 위젯 이름이 바뀐다. 라이브러리의 플러그인이 이미 있는 receiver를 건너뛴다.
 
 ## 위젯을 다시 그리는 때

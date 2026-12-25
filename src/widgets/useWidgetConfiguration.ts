@@ -6,7 +6,7 @@ import {
   type WidgetConfigurationScreenProps,
 } from "react-native-android-widget";
 import { readSavedDates } from "../utils/savedDatesStorage";
-import { WIDGET_NAME, renderFillitWidget } from "./widget-task-handler";
+import { renderFillitWidget } from "./widget-task-handler";
 import {
   readWidgetConfig,
   widgetConfigKey,
@@ -16,7 +16,7 @@ import {
 type Props = Pick<WidgetConfigurationScreenProps, "widgetInfo" | "setResult">;
 
 export function useWidgetConfiguration({ widgetInfo, setResult }: Props) {
-  const { widgetId } = widgetInfo;
+  const { widgetId, widgetName } = widgetInfo;
   // 읽기 전에는 undefined, 처음 놓는 위젯이면 null
   const [current, setCurrent] = useState<WidgetConfig | null>();
 
@@ -60,7 +60,7 @@ export function useWidgetConfiguration({ widgetInfo, setResult }: Props) {
       previous = await AsyncStorage.getItem(key);
       await AsyncStorage.setItem(key, JSON.stringify(config));
       await requestWidgetUpdateById({
-        widgetName: WIDGET_NAME,
+        widgetName,
         widgetId,
         renderWidget: (info) => renderFillitWidget(info, goals),
       });

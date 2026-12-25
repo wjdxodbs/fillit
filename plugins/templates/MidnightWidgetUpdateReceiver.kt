@@ -22,10 +22,13 @@ class MidnightWidgetUpdateReceiver : BroadcastReceiver() {
             scheduleRetry(context)
             return
         }
-        RNWidgetJsCommunication.requestWidgetUpdate(context, "FillitGrass")
+        WIDGET_NAMES.forEach { RNWidgetJsCommunication.requestWidgetUpdate(context, it) }
     }
 
     companion object {
+        /** app.config.js에 등록한 위젯 이름 */
+        private val WIDGET_NAMES = listOf("FillitGrass", "FillitGrassLow")
+
         private const val MIDNIGHT_REQUEST_CODE = 34001
         private const val RETRY_REQUEST_CODE = 34002
         private const val WINDOW_REQUEST_CODE = 34003
