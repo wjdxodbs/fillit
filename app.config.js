@@ -1,3 +1,5 @@
+const { version } = require("./package.json");
+
 const widgetConfig = {
   // 위젯은 앱이 불러온 글꼴을 쓰지 못해 네이티브 앱에도 넣는다
   fonts: ["./assets/fonts/Jua-Regular.ttf"],
@@ -6,6 +8,7 @@ const widgetConfig = {
       name: "FillitGrass",
       label: "정원 (Fillit)",
       description: "올해의 밭이나 목표까지 가는 길",
+      previewImage: "./assets/widget-preview.png",
       // 홈 화면의 칸을 다 합친 너비가 이보다 좁으면 위젯 목록에 나오지 않는다
       minWidth: "250dp",
       // 한 줄까지 줄일 수 있는 높이. 런처가 가로 화면의 낮은 줄(63dp쯤)로도 따지므로 그보다 작아야 한다.
@@ -31,7 +34,9 @@ module.exports = {
   expo: {
     name: "Fillit",
     slug: "fillit",
-    version: "1.0.0",
+    // 위젯을 누르면 여는 주소(fillit://)
+    scheme: "fillit",
+    version,
     orientation: "portrait",
     icon: "./assets/logo.png",
     userInterfaceStyle: "automatic",
@@ -50,12 +55,26 @@ module.exports = {
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
       package: "com.wjdxodbs.fillit",
+      permissions: [
+        // 재부팅 뒤 자정 알람을 다시 건다
+        "RECEIVE_BOOT_COMPLETED",
+        // Android 12와 13에서 목표 알림과 자정 위젯 갱신이 제시간에 온다. 14부터는 사용자가 켜야 한다
+        "SCHEDULE_EXACT_ALARM",
+      ],
+      // 템플릿이 넣지만 쓰지 않는 권한
+      blockedPermissions: [
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "SYSTEM_ALERT_WINDOW",
+      ].map((name) => `android.permission.${name}`),
     },
     // 시스템이 3버튼 자리에 덮는 반투명 막을 끈다. 땅의 흙색이 버튼 자리까지 이어져야 한다
     androidNavigationBar: {
       enforceContrast: false,
     },
     plugins: [
+      // 같은 파일을 고치는 플러그인은 뒤에 적은 것부터 실행된다. 아래의 위젯 플러그인이 넣은 화면을 고치므로 맨 앞에 둔다
+      "./plugins/withFillitNative.js",
       [
         "expo-splash-screen",
         {
@@ -73,7 +92,6 @@ module.exports = {
         // Android는 아이콘의 투명도만 쓴다. 배경이 투명한 흰색 그림이어야 한다
         { icon: "./assets/notification-icon.png", color: "#4CBB57" },
       ],
-      "./plugins/withFillitNative.js",
     ],
     extra: {
       eas: {
