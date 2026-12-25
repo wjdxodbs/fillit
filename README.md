@@ -6,7 +6,7 @@
 
 - **홈**: 하루가 한 칸인 떠 있는 텃밭, 올해 지난 날·남은 날과 비율(%)
 - **목표일 설정**: 제목 + 시작일/목표일로 등록·수정·삭제, 목록에서 누르면 기간과 하루 한 칸짜리 밭을 보여주는 창
-- **Android 홈 화면 위젯**: 연도 또는 목표 진행률을 홈 화면에 표시, 자정(KST)마다 자동 갱신, 위젯 클릭 시 앱으로 이동
+- **Android 홈 화면 위젯**: 연도 또는 목표 진행률을 홈 화면에 표시, 자정마다 자동 갱신, 위젯 클릭 시 앱으로 이동
 - 라이트 / 다크 / 시스템 테마
 
 ## 실행
@@ -61,7 +61,7 @@ eas build --platform android --profile preview
 
 - `preview` 프로필은 **APK**를 만듭니다 (기기/에뮬레이터 직접 설치용).
 - Play Store에 올릴 때는 `eas build --platform android --profile production`으로 **AAB**를 빌드합니다.
-- 네이티브 플러그인(`plugins/withFillitNative.js`) 수정 후에는 `npx expo prebuild --platform android`를 실행해야 합니다.
+- 네이티브 플러그인(`plugins/withFillitNative.js`) 수정 후에는 `npx expo prebuild --platform android --clean`을 실행해야 합니다.
 
 ## 기술 스택
 
