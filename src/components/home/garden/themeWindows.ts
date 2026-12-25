@@ -1,11 +1,13 @@
-import { ClipOp, Skia, TileMode, type SkPicture } from "@shopify/react-native-skia";
+import { ClipOp, Skia, type SkPicture } from "@shopify/react-native-skia";
 import {
   DEEP_SOIL_COLORS,
   GRASS_RAMP,
+  NIGHT_TINT,
   PEBBLE_COLOR,
   SIGN_COLORS,
   SKY_RAMPS,
   rampColor,
+  tintNight,
 } from "../../../constants/gardenPalette";
 import type { ThemeMode } from "../../../stores/themeStore";
 import {
@@ -14,20 +16,25 @@ import {
   drawHouseIslet,
   drawMoon,
   drawSun,
-  getParticleKind,
 } from "./backdrop";
-import { createBrush, drawAt, record, type Brush, type Point } from "./brush";
+import {
+  createBrush,
+  drawAt,
+  fillGradient,
+  record,
+  type Brush,
+  type Point,
+} from "./brush";
 import {
   HILL_HEIGHT,
   createHill,
   drawLitter,
   drawTurf,
-  getSeason,
+  getSeasonDecor,
   getTurf,
   hillY,
 } from "./ground";
-import { NIGHT_TINT, tintNight } from "./island";
-import { MONTH_PLANTS, drawSeasonTree } from "./plants";
+import { MONTH_PLANTS, drawSeasonTree, getSeasonName } from "./plants";
 import { seededRandom } from "./random";
 
 // 시안을 그린 폭. 이보다 좁은 화면에서는 창문과 간격만 줄인다
@@ -66,6 +73,8 @@ export function getThemeSheetLayout(
   const windowTop = titleTop + titleHeight + 16;
   const labelTop = windowTop + windowHeight + 15;
   const captionTop = labelTop + labelHeight + 6;
+  const infoTop = captionTop + captionHeight + 6;
+  const infoHeight = 20 * fontScale + 24;
   const left =
     (width -
       WINDOW_MODES.length * windowWidth -
@@ -73,7 +82,7 @@ export function getThemeSheetLayout(
     2;
   return {
     width,
-    height: captionTop + captionHeight + 10 + bottomInset,
+    height: infoTop + infoHeight + 4 + bottomInset,
     scale,
     gap,
     groundTop: HEADROOM,
@@ -88,32 +97,12 @@ export function getThemeSheetLayout(
     labelHeight,
     captionTop,
     captionHeight,
+    infoTop,
+    infoHeight,
   };
 }
 
 type ThemeSheetLayout = ReturnType<typeof getThemeSheetLayout>;
-
-function fillGradient(
-  b: Brush,
-  top: number,
-  width: number,
-  height: number,
-  from: string,
-  to: string,
-) {
-  const paint = Skia.Paint();
-  paint.setDither(true);
-  paint.setShader(
-    Skia.Shader.MakeLinearGradient(
-      { x: 0, y: top },
-      { x: 0, y: top + height },
-      [Skia.Color(from), Skia.Color(to)],
-      null,
-      TileMode.Clamp,
-    ),
-  );
-  b.canvas.drawRect(Skia.XYWHRect(0, top, width, height), paint);
-}
 
 function drawRoots(b: Brush, x: number, y: number) {
   const roots: Point[][] = [
@@ -189,9 +178,7 @@ function drawView(
   const sky = SKY_RAMPS[isNight ? "dark" : "light"];
   fillGradient(
     b,
-    0,
-    WINDOW_WIDTH,
-    WINDOW_HEIGHT,
+    Skia.XYWHRect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT),
     rampColor(sky.top, progress),
     rampColor(sky.bottom, progress),
   );
@@ -301,10 +288,10 @@ export function createThemeSheetPicture({
   selected,
 }: ThemeSheetOptions): SkPicture {
   const { width, height, scale, windowTop, captionTop } = layout;
-  const isSnowing = getParticleKind(progress, isDark) === "snow";
+  const isSnowing = getSeasonName(progress) === "winter";
   // 둥근 나무는 전나무보다 낮아 조금 키운다
   const treeScale = isSnowing ? 1 : 1.2;
-  const { sheetPlants, litter } = getSeason(progress);
+  const { sheetPlants, litter } = getSeasonDecor(progress);
   const hill = createHill(width);
   const soilTop = HEADROOM + HILL_HEIGHT;
   const night = (color: string) => tintNight(color, isDark);
@@ -325,9 +312,12 @@ export function createThemeSheetPicture({
     // 시스템 버튼 자리까지 경계 없이 잇고, 높이가 픽셀 중간에 걸려도 비치지 않게 1을 더한다
     fillGradient(
       b,
-      soilTop + HILL_HEIGHT,
-      width,
-      height - soilTop - HILL_HEIGHT + 1,
+      Skia.XYWHRect(
+        0,
+        soilTop + HILL_HEIGHT,
+        width,
+        height - soilTop - HILL_HEIGHT + 1,
+      ),
       night(DEEP_SOIL_COLORS.top),
       night(DEEP_SOIL_COLORS.bottom),
     );

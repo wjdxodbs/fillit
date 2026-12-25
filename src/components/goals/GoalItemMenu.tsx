@@ -1,8 +1,9 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
   type LayoutChangeEvent,
   type StyleProp,
   type TextStyle,
@@ -18,15 +19,14 @@ import {
   PEBBLE_COLOR,
   RED_INK_COLOR,
   SIGN_COLORS,
-  SOIL_BUTTON_COLORS,
   SOIL_INK_COLORS,
+  tintNight,
 } from "../../constants/gardenPalette";
-import { useGoalProgress } from "../../hooks/goals/useGoalProgress";
 import { useBottomSheet } from "../../hooks/useBottomSheet";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
 import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTodayStr } from "../../hooks/useTodayStr";
-import { useGoalMenuStore } from "../../stores/goalMenuStore";
+import { useSheetStore } from "../../stores/sheetStore";
 import { useTheme } from "../../stores/themeStore";
 import type { SavedDate } from "../../types";
 import {
@@ -34,10 +34,10 @@ import {
   fromDateStr,
   parseDateStr,
 } from "../../utils/dateUtils";
+import { getGoalProgress } from "../../utils/goalProgress";
 import { getYearProgress } from "../../utils/yearProgress";
 import { BottomSheet } from "../common/BottomSheet";
 import { StaticPicture } from "../common/StaticPicture";
-import { tintNight } from "../home/garden/island";
 import { HillBackdrop } from "./HillBackdrop";
 import { SoilButton } from "./SoilButton";
 import {
@@ -93,6 +93,8 @@ function Words({ words, label, style, textStyle }: WordsProps) {
   );
 }
 
+const closeMenu = () => useSheetStore.setState({ menu: null });
+
 type GoalItemMenuProps = {
   goal: SavedDate;
   onEdit: () => void;
@@ -104,12 +106,12 @@ type GoalItemMenuProps = {
  * 날짜가 비었거나 깨진 목표도 지울 수 있게 제목과 삭제 버튼은 늘 보여준다.
  */
 export function GoalItemMenu({ goal, onEdit, onDelete }: GoalItemMenuProps) {
-  const setMenu = useGoalMenuStore((state) => state.setMenu);
-  const { close, ...sheet } = useBottomSheet(
-    useCallback(() => setMenu(null), [setMenu]),
-  );
+  const { close, headingRef, ...sheet } = useBottomSheet(closeMenu);
   const { isDark } = useTheme();
   const { width, height: screenHeight } = useSafeAreaFrame();
+  const lineStyle =
+    useWindowDimensions().fontScale > SHEET_MAX_FONT_SCALE &&
+    styles.naturalLine;
   const insets = useSafeAreaInsets();
   const todayStr = useTodayStr();
   const { title, baseDate, targetDate } = goal;
@@ -120,7 +122,7 @@ export function GoalItemMenu({ goal, onEdit, onDelete }: GoalItemMenuProps) {
     daysToTarget,
     daysToStart,
     status: periodStatus,
-  } = useGoalProgress(baseDate, targetDate, todayStr);
+  } = getGoalProgress(baseDate, targetDate, todayStr);
 
   // 날짜가 깨졌으면 NaN이다
   const hasPeriod = totalDays >= 1;
@@ -229,10 +231,11 @@ export function GoalItemMenu({ goal, onEdit, onDelete }: GoalItemMenuProps) {
       >
         <View style={isArrived && hasPeriod && styles.arrivedInfo}>
           <Text
+            ref={headingRef}
             accessibilityRole="header"
             numberOfLines={2}
             maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-            style={styles.title}
+            style={[styles.title, lineStyle]}
           >
             {title}
           </Text>
@@ -242,14 +245,14 @@ export function GoalItemMenu({ goal, onEdit, onDelete }: GoalItemMenuProps) {
                 words={[`${startLabel} ~`, endLabel]}
                 label={`${startLabel}부터 ${endLabel}까지`}
                 style={styles.period}
-                textStyle={styles.periodText}
+                textStyle={[styles.periodText, lineStyle]}
               />
               <View style={styles.details}>
                 <Words
                   words={dayWords}
                   label={dayWords.join(" ")}
                   style={styles.days}
-                  textStyle={styles.daysText}
+                  textStyle={[styles.daysText, lineStyle]}
                 />
                 {status === "today" && (
                   <Text
@@ -318,14 +321,15 @@ export function GoalItemMenu({ goal, onEdit, onDelete }: GoalItemMenuProps) {
               icon="create-outline"
               label="수정"
               {...SIGN_COLORS}
-              onPress={() => close(onEdit)}
+              // 메뉴가 다 닫히기를 기다리지 않고 수정 창을 바로 올린다
+              onPress={() => {
+                if (close()) onEdit();
+              }}
             />
           )}
           <SoilButton
             icon="trash-outline"
             label="삭제"
-            face={night(SOIL_BUTTON_COLORS.face)}
-            shade={night(SOIL_BUTTON_COLORS.shade)}
             ink={DELETE_INK}
             onPress={() => close(onDelete)}
           />
@@ -365,6 +369,10 @@ const styles = StyleSheet.create({
     fontFamily: JUA_FONT,
     letterSpacing: -0.2,
     color: TEXT_COLOR,
+  },
+  // 안드로이드의 lineHeight는 글씨 크기 한도를 모르고 계속 커진다
+  naturalLine: {
+    lineHeight: undefined,
   },
   details: {
     flexDirection: "row",

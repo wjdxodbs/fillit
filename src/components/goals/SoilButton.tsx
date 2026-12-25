@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
@@ -10,7 +9,9 @@ import {
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { SHEET_MAX_FONT_SCALE } from "../../constants/fontScale";
+import { SOIL_BUTTON_COLORS, tintNight } from "../../constants/gardenPalette";
 import { JUA_FONT } from "../../hooks/useJuaFont";
+import { useTheme } from "../../stores/themeStore";
 
 export const BUTTON_DEPTH = 5;
 
@@ -19,10 +20,10 @@ type SoilButtonProps = {
   /** 아이콘만 다른 색으로 할 때 */
   iconColor?: string;
   label: string;
-  face: string;
-  shade: string;
+  /** 윗면과 두께의 색. 없으면 흙색이다 */
+  face?: string;
+  shade?: string;
   ink: string;
-  isBusy?: boolean;
   style?: StyleProp<ViewStyle>;
   onPress: () => void;
 };
@@ -35,42 +36,32 @@ export function SoilButton({
   face,
   shade,
   ink,
-  isBusy = false,
   style,
   onPress,
 }: SoilButtonProps) {
+  const { isDark } = useTheme();
   return (
     <Pressable
       onPress={onPress}
-      disabled={isBusy}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ busy: isBusy, disabled: isBusy }}
-      style={[styles.button, { backgroundColor: shade }, style]}
+      style={[styles.button, { backgroundColor: shade ?? tintNight(SOIL_BUTTON_COLORS.shade, isDark) }, style]}
     >
       {({ pressed }) => (
         <View
           style={[
             styles.face,
-            { backgroundColor: face },
+            { backgroundColor: face ?? tintNight(SOIL_BUTTON_COLORS.face, isDark) },
             pressed && styles.pressedFace,
           ]}
         >
-          {isBusy ? (
-            <ActivityIndicator color={ink} />
-          ) : (
-            <>
-              {icon && (
-                <Ionicons name={icon} size={21} color={iconColor ?? ink} />
-              )}
-              <Text
-                maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-                style={[styles.label, { color: ink }]}
-              >
-                {label}
-              </Text>
-            </>
-          )}
+          {icon && <Ionicons name={icon} size={21} color={iconColor ?? ink} />}
+          <Text
+            maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+            style={[styles.label, { color: ink }]}
+          >
+            {label}
+          </Text>
         </View>
       )}
     </Pressable>

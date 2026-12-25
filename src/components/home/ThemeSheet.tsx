@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useMemo } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -7,16 +7,18 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SkiaPictureView } from "@shopify/react-native-skia";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   useSafeAreaFrame,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { SHEET_MAX_FONT_SCALE } from "../../constants/fontScale";
 import { SIGN_COLORS, SOIL_INK_COLORS } from "../../constants/gardenPalette";
+import { PRESSED_OPACITY } from "../../constants/press";
 import { useBottomSheet } from "../../hooks/useBottomSheet";
 import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTodayStr } from "../../hooks/useTodayStr";
-import { useThemeSheetStore } from "../../stores/themeSheetStore";
+import { useSheetStore } from "../../stores/sheetStore";
 import { useTheme, type ThemeMode } from "../../stores/themeStore";
 import { fromDateStr } from "../../utils/dateUtils";
 import { getYearProgress } from "../../utils/yearProgress";
@@ -34,12 +36,11 @@ const OPTIONS: Record<ThemeMode, { label: string; caption?: string }> = {
   dark: { label: "다크" },
 };
 
+const closeTheme = () => useSheetStore.setState({ isThemeOpen: false });
+
 /** 땅속 창문 세 개로 테마를 고르는 창 */
 export function ThemeSheet() {
-  const setOpen = useThemeSheetStore((state) => state.setOpen);
-  const { close, ...sheet } = useBottomSheet(
-    useCallback(() => setOpen(false), [setOpen]),
-  );
+  const { close, headingRef, ...sheet } = useBottomSheet(closeTheme);
   const { themeMode, isDark, setThemeMode } = useTheme();
   const { width } = useSafeAreaFrame();
   const { bottom } = useSafeAreaInsets();
@@ -79,6 +80,7 @@ export function ThemeSheet() {
         ]}
       >
         <Text
+          ref={headingRef}
           accessibilityRole="header"
           maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
           style={styles.titleText}
@@ -167,6 +169,32 @@ export function ThemeSheet() {
           );
         })}
       </View>
+      <Pressable
+        // 창이 다 닫히기를 기다리지 않고 앱 정보를 바로 올린다
+        onPress={() => {
+          if (close()) useSheetStore.setState({ isInfoOpen: true });
+        }}
+        accessibilityRole="button"
+        accessibilityLabel="앱 정보"
+        style={({ pressed }) => [
+          styles.center,
+          styles.info,
+          { top: layout.infoTop, height: layout.infoHeight },
+          pressed && styles.pressedLabel,
+        ]}
+      >
+        <Text
+          maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+          style={styles.infoText}
+        >
+          앱 정보
+        </Text>
+        <Ionicons
+          name="chevron-forward"
+          size={16}
+          color={SOIL_INK_COLORS.sub}
+        />
+      </Pressable>
       {/* 땅 위는 뒤가 비쳐 보이므로 배경처럼 눌러 닫는다 */}
       <Pressable
         accessible={false}
@@ -188,7 +216,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(59,31,10,0.35)",
   },
   pressedLabel: {
-    opacity: 0.65,
+    opacity: PRESSED_OPACITY,
   },
   center: {
     alignItems: "center",
@@ -232,6 +260,19 @@ const styles = StyleSheet.create({
   },
   signText: {
     color: SIGN_COLORS.ink,
+  },
+  info: {
+    position: "absolute",
+    alignSelf: "center",
+    flexDirection: "row",
+    gap: 2,
+    paddingHorizontal: 16,
+  },
+  infoText: {
+    fontSize: 16,
+    fontFamily: JUA_FONT,
+    color: SOIL_INK_COLORS.sub,
+    includeFontPadding: false,
   },
   caption: {
     fontSize: 13,

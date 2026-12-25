@@ -6,3 +6,5 @@ export interface SavedDate {
   /** 목표 날짜 (YYYY-MM-DD) */
   targetDate: string;
 }
+
+export type GoalInput = Omit<SavedDate, "id">;

@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { LIST_PRESS_DELAY, PRESSED_OPACITY } from "../../constants/press";
 import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTheme } from "../../stores/themeStore";
 import type { Theme } from "../../theme";
@@ -53,6 +54,9 @@ const createStyles = (theme: Theme) =>
       borderRadius: 25,
       backgroundColor: "#c41f45",
     },
+    pressed: {
+      opacity: PRESSED_OPACITY,
+    },
     buttonText: {
       fontSize: 16,
       fontFamily: JUA_FONT,
@@ -60,27 +64,48 @@ const createStyles = (theme: Theme) =>
     },
   });
 
+const TEXTS = {
+  none: {
+    title: "아직 목표가 없어요",
+    subtitle: "목표일을 정하면 깃발까지 하루 한 걸음씩 걸어가요",
+    button: "첫 목표 세우기",
+  },
+  arrived: {
+    title: "모든 깃발에 도착했어요",
+    subtitle: "다음 깃발을 세우고 다시 걸어 볼까요?",
+    button: "새 목표 세우기",
+  },
+  failed: {
+    title: "목표를 불러오지 못했어요",
+    subtitle: "잠시 뒤에 다시 불러와 주세요",
+    button: "다시 불러오기",
+  },
+};
+
+export type EmptyKind = keyof typeof TEXTS;
+
 type EmptyGoalPathProps = {
   width: number;
   date: SceneDate;
   color: HillColors;
   skyColor: string;
-  /** 도착한 목표는 있는지 */
-  hasArrived: boolean;
-  onAdd: () => void;
+  /** 목표가 없는지, 모두 도착했는지, 읽지 못했는지 */
+  kind: EmptyKind;
+  onPress: () => void;
 };
 
-/** 진행 중인 목표가 없을 때의 빈 길과 목표 추가 버튼 */
+/** 보여줄 진행 중인 목표가 없을 때의 빈 길과 버튼 */
 export function EmptyGoalPath({
   width,
   date,
   color,
   skyColor,
-  hasArrived,
-  onAdd,
+  kind,
+  onPress,
 }: EmptyGoalPathProps) {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const { title, subtitle, button } = TEXTS[kind];
   const picture = useMemo(
     () => createEmptyHillPicture(width, color, date),
     [width, color, date],
@@ -93,23 +118,18 @@ export function EmptyGoalPath({
         <StaticPicture style={StyleSheet.absoluteFill} picture={picture} />
       </View>
       <LinearGradient colors={[color.top, color.bottom]} style={styles.content}>
-        <Text style={styles.title}>
-          {hasArrived ? "모든 깃발에 도착했어요" : "아직 목표가 없어요"}
-        </Text>
+        <Text style={styles.title}>{title}</Text>
         <Text style={styles.subtitle} textBreakStrategy="balanced">
-          {hasArrived
-            ? "다음 깃발을 세우고 다시 걸어 볼까요?"
-            : "깃발을 세우면 하루에 한 걸음씩 걸어가요"}
+          {subtitle}
         </Text>
-        <TouchableOpacity
-          style={styles.button}
-          onPress={onAdd}
+        <Pressable
+          unstable_pressDelay={LIST_PRESS_DELAY}
+          style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+          onPress={onPress}
           accessibilityRole="button"
         >
-          <Text style={styles.buttonText}>
-            {hasArrived ? "새 목표 세우기" : "첫 목표 세우기"}
-          </Text>
-        </TouchableOpacity>
+          <Text style={styles.buttonText}>{button}</Text>
+        </Pressable>
       </LinearGradient>
     </View>
   );

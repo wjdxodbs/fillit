@@ -1,8 +1,10 @@
 import { useCallback, useRef } from "react";
 import {
+  AccessibilityInfo,
   Animated,
   useWindowDimensions,
   type LayoutChangeEvent,
+  type Text,
 } from "react-native";
 
 // Skia 화면은 글자보다 늦게 준비된다. 바로 올리면 글자만 먼저 올라온다
@@ -14,7 +16,11 @@ export function useBottomSheet(onClosed: () => void, onOpened?: () => void) {
   const hiddenOffset = useRef(useWindowDimensions().height);
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(hiddenOffset.current)).current;
+  /** 창의 제목 글자에 단다 */
+  const headingRef = useRef<Text>(null);
   const isOpened = useRef(false);
+  /** 다 올라왔는지 */
+  const isShown = useRef(false);
   const isClosing = useRef(false);
 
   const handleLayout = useCallback(
@@ -36,16 +42,23 @@ export function useBottomSheet(onClosed: () => void, onOpened?: () => void) {
           useNativeDriver: true,
         }),
       ]).start(({ finished }) => {
-        if (finished) onOpened?.();
+        if (!finished) return;
+        isShown.current = true;
+        // 스크린 리더는 창이 올라온 것을 모르고 가려진 버튼에 머문다. 제목으로 옮겨 읽게 한다
+        if (headingRef.current) {
+          AccessibilityInfo.sendAccessibilityEvent(headingRef.current, "focus");
+        }
+        onOpened?.();
       });
     },
     [backdropOpacity, translateY, onOpened],
   );
 
+  /** 시트를 닫고, 다 닫히면 callback을 부른다. 이미 닫히는 중이면 false를 돌려준다 */
   const close = useCallback(
-    (callback?: () => void) => {
+    (callback?: () => void): boolean => {
       // 닫히는 동안 또 누르면 두 동작이 모두 실행되므로 첫 번째만 받는다
-      if (isClosing.current) return;
+      if (isClosing.current) return false;
       isClosing.current = true;
       Animated.parallel([
         Animated.timing(backdropOpacity, {
@@ -60,12 +73,20 @@ export function useBottomSheet(onClosed: () => void, onOpened?: () => void) {
         }),
       ]).start(({ finished }) => {
         onClosed();
-        // 닫히는 중에 다른 화면으로 넘어가면 그 위에 수정 창이나 삭제 확인을 띄우지 않는다
+        // 닫히는 중에 다른 화면으로 넘어가면 그 위에 삭제 확인을 띄우지 않는다
         if (finished) callback?.();
       });
+      return true;
     },
     [backdropOpacity, translateY, onClosed],
   );
 
-  return { backdropOpacity, translateY, handleLayout, close };
+  return {
+    backdropOpacity,
+    translateY,
+    isShown,
+    handleLayout,
+    close,
+    headingRef,
+  };
 }

@@ -1,7 +1,10 @@
 import { TODAY_COLOR } from "../../../constants/gardenPalette";
 import { drawAt, type Point, type Shapes } from "../../home/garden/brush";
-import type { SeasonName } from "../../home/garden/ground";
-import { MONTH_PLANTS, drawSeasonTree } from "../../home/garden/plants";
+import {
+  MONTH_PLANTS,
+  drawSeasonTree,
+  type SeasonName,
+} from "../../home/garden/plants";
 
 const COAT_SHADE = "#d32e50";
 const BOOT_COLOR = "#4a2810";

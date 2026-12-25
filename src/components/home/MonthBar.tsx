@@ -42,8 +42,8 @@ const createStyles = (theme: Theme, scale: number) =>
     label: {
       marginTop: 3 * scale,
       fontFamily: JUA_FONT,
-      fontSize: 14 * scale,
-      lineHeight: 17 * scale,
+      fontSize: Math.max(13, 14 * scale),
+      lineHeight: Math.max(16, 17 * scale),
       includeFontPadding: false,
       color: theme.homeInk,
     },
@@ -91,7 +91,8 @@ export function MonthBar({ progress, scale }: MonthBarProps) {
               />
             </View>
             <Text
-              maxFontSizeMultiplier={1}
+              // maxFontSizeMultiplier는 줄 높이가 커지는 것을 막지 못한다
+              allowFontScaling={false}
               style={[
                 styles.label,
                 month === progress.month && styles.currentLabel,

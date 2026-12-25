@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import {
   Pressable,
   ScrollView,
@@ -22,21 +22,23 @@ import {
   createBadgePicture,
   getSkyColor,
 } from "../components/goals/scene/hills";
-import { tintNight } from "../components/home/garden/island";
 import { MAX_FONT_SCALE, SHEET_MAX_FONT_SCALE } from "../constants/fontScale";
 import {
   DEEP_SOIL_COLORS,
   RED_INK_COLOR,
   SIGN_COLORS,
-  SOIL_BUTTON_COLORS,
   SOIL_INK_COLORS,
   TODAY_COLOR,
+  tintNight,
 } from "../constants/gardenPalette";
+import { LIST_PRESS_DELAY } from "../constants/press";
 import { HOME_SIDE_MARGIN } from "../hooks/useHomeLayout";
 import { JUA_FONT, useJuaFont } from "../hooks/useJuaFont";
+import { useLightSystemButtons } from "../hooks/useLightSystemButtons";
 import { useSavedDates } from "../hooks/useSavedDates";
+import { useTodayStr } from "../hooks/useTodayStr";
 import { useTheme } from "../stores/themeStore";
-import { fromDateStr, parseDateStr, toDateStr } from "../utils/dateUtils";
+import { fromDateStr, parseDateStr } from "../utils/dateUtils";
 import { getYearProgress } from "../utils/yearProgress";
 import {
   SETUP_HEADROOM,
@@ -78,6 +80,7 @@ function OptionCard({
   return (
     <Pressable
       onPress={onPress}
+      unstable_pressDelay={LIST_PRESS_DELAY}
       accessibilityRole="button"
       accessibilityLabel={
         isCurrent ? `${texts.spoken}, 지금 표시 중` : texts.spoken
@@ -134,13 +137,13 @@ function SetupScreen({
   const { width } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const isFontReady = useJuaFont();
-  const { dates, loading } = useSavedDates();
-  const { current, finishWith } = useWidgetConfiguration({
+  useLightSystemButtons();
+  const { dates, loading, loadFailed } = useSavedDates();
+  const { current, finishWith, cancel } = useWidgetConfiguration({
     widgetInfo,
     setResult,
   });
-  // 내비게이션 밖이라 useTodayStr를 쓸 수 없다. 잠깐 열었다 닫는 화면이라 열 때의 날짜로 충분하다
-  const [todayStr] = useState(() => toDateStr(new Date()));
+  const todayStr = useTodayStr();
 
   const progress = getYearProgress(fromDateStr(todayStr));
   const yearTexts = getYearTexts(progress);
@@ -178,18 +181,27 @@ function SetupScreen({
         .map(({ goal, data }) => ({
           id: goal.id,
           texts: data.texts,
-          // 도착한 목표의 설명에는 이미 다 적혀 있다
-          detail:
-            data.status === "arrived"
-              ? data.texts.detail
-              : `${data.texts.detail} · ${data.texts.number}${data.texts.unit ?? ""}`,
+          detail: `${data.texts.detail} · ${data.texts.number}${data.texts.unit ?? ""}`,
           picture: createBadgePicture(parseDateStr(goal.targetDate).month, date),
         })),
     [dates, todayStr, currentId, date],
   );
   // 보여주던 목표가 지워졌으면 위젯은 올해를 보여주고 있다
   const showsYear =
-    current != null && !dates.some(({ id }) => id === currentId);
+    current != null &&
+    (current.mode === "year" ||
+      (!loadFailed && !dates.some(({ id }) => id === currentId)));
+  let emptyTexts = {
+    title:
+      dates.length > 0 ? "모든 깃발에 도착했어요" : "아직 목표가 없어요",
+    detail: "앱에서 목표를 추가하면 여기서 고를 수 있어요",
+  };
+  if (loadFailed) {
+    emptyTexts = {
+      title: "목표를 불러오지 못했어요",
+      detail: "잠시 뒤에 이 화면을 다시 열어 주세요",
+    };
+  }
   const isReady = isFontReady && !loading && current !== undefined;
 
   return (
@@ -256,16 +268,14 @@ function SetupScreen({
                   maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
                   style={styles.emptyTitle}
                 >
-                  {dates.length > 0
-                    ? "모든 깃발에 도착했어요"
-                    : "아직 목표가 없어요"}
+                  {emptyTexts.title}
                 </Text>
                 <Text
                   maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
                   textBreakStrategy="balanced"
                   style={styles.emptyText}
                 >
-                  앱에서 목표를 추가하면 여기서 고를 수 있어요
+                  {emptyTexts.detail}
                 </Text>
               </View>
             )}
@@ -284,10 +294,8 @@ function SetupScreen({
         {isFontReady && (
           <SoilButton
             label="취소"
-            face={night(SOIL_BUTTON_COLORS.face)}
-            shade={night(SOIL_BUTTON_COLORS.shade)}
             ink={SOIL_INK_COLORS.main}
-            onPress={() => setResult("cancel")}
+            onPress={cancel}
           />
         )}
       </View>

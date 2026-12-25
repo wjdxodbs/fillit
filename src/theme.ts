@@ -1,15 +1,9 @@
-const MAIN_COLOR = "#4CBB57";
-
 type HexColor = `#${string}`;
 type RgbaColor = `rgba(${string})`;
 type Color = HexColor | RgbaColor;
 
 export type Theme = {
   background: HexColor;
-  backgroundSecondary: HexColor;
-  text: HexColor;
-  grassFilled: HexColor;
-  border: HexColor;
   homeInk: HexColor;
   homeButtonBg: Color;
   homeButtonActiveBg: HexColor;
@@ -25,10 +19,6 @@ export type Theme = {
 
 export const darkTheme: Theme = {
   background: "#0d1410",
-  backgroundSecondary: "#1a1a1a",
-  text: "#e0e0e0",
-  grassFilled: MAIN_COLOR,
-  border: "#333333",
   homeInk: "#f3f5ff",
   homeButtonBg: "rgba(255,255,255,0.14)",
   homeButtonActiveBg: "#f3f5ff",
@@ -44,10 +34,6 @@ export const darkTheme: Theme = {
 
 export const lightTheme: Theme = {
   background: "#f5f5f5",
-  backgroundSecondary: "#ffffff",
-  text: "#1f2922",
-  grassFilled: "#5BC27F",
-  border: "#d9e6db",
   homeInk: "#10263a",
   homeButtonBg: "rgba(255,255,255,0.62)",
   homeButtonActiveBg: "#10263a",

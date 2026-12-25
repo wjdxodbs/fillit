@@ -2,10 +2,12 @@ import type { SkPicture } from "@shopify/react-native-skia";
 import {
   CROP_COLORS,
   FLAG_COLOR,
+  NIGHT_TINT,
   SIGN_COLORS,
   SOIL_TILE_COLOR,
   TODAY_COLOR,
   mixColor,
+  tintNightCrop,
 } from "../../../constants/gardenPalette";
 import {
   createBrush,
@@ -14,7 +16,6 @@ import {
   type Brush,
   type Point,
 } from "../../home/garden/brush";
-import { NIGHT_TINT, tintNightCrop } from "../../home/garden/island";
 import { MONTH_PLANTS } from "../../home/garden/plants";
 import { seededRandom } from "../../home/garden/random";
 

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MAX_FONT_SCALE } from "../../constants/fontScale";
+import { PRESSED_OPACITY } from "../../constants/press";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
 import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTheme } from "../../stores/themeStore";
@@ -18,18 +19,18 @@ const createStyles = (theme: Theme, scale: number) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      paddingLeft: HOME_SIDE_MARGIN * scale,
+      paddingLeft: HOME_SIDE_MARGIN,
       // 아이콘(누르는 영역 안쪽 12)의 오른쪽 끝을 아래 버튼과 맞춘다
-      paddingRight: (HOME_SIDE_MARGIN - 12) * scale,
+      paddingRight: HOME_SIDE_MARGIN - 12 * scale,
     },
     date: {
-      fontSize: 16 * scale,
+      fontSize: Math.max(14, 16 * scale),
       fontFamily: JUA_FONT,
       color: theme.homeInk,
     },
     percent: {
       alignSelf: "flex-start",
-      marginLeft: 18 * scale,
+      marginLeft: HOME_SIDE_MARGIN - 2 * scale,
     },
     percentText: {
       fontFamily: JUA_FONT,
@@ -47,7 +48,7 @@ const createStyles = (theme: Theme, scale: number) =>
     buttons: {
       flexDirection: "row",
       gap: 8 * scale,
-      paddingHorizontal: HOME_SIDE_MARGIN * scale,
+      paddingHorizontal: HOME_SIDE_MARGIN,
     },
     button: {
       flex: 1,
@@ -64,7 +65,7 @@ const createStyles = (theme: Theme, scale: number) =>
       backgroundColor: theme.homeButtonActiveBg,
     },
     buttonLabel: {
-      fontSize: 15 * scale,
+      fontSize: Math.max(13, 15 * scale),
       fontWeight: "500",
       color: theme.homeInk,
     },
@@ -77,6 +78,9 @@ const createStyles = (theme: Theme, scale: number) =>
     buttonTextActive: {
       color: theme.homeButtonActiveInk,
     },
+    pressed: {
+      opacity: PRESSED_OPACITY,
+    },
   });
 
 type YearSummaryProps = {
@@ -86,7 +90,11 @@ type YearSummaryProps = {
 };
 
 /** 날짜, 퍼센트, 지난 날과 남은 날. 숫자나 버튼을 누르면 지남과 남음이 바뀐다. */
-export function YearSummary({ progress, dateLabel, scale }: YearSummaryProps) {
+export function YearSummary({
+  progress,
+  dateLabel,
+  scale,
+}: YearSummaryProps) {
   const { theme } = useTheme();
   const styles = useMemo(
     () => createStyles(theme, scale),
@@ -116,13 +124,14 @@ export function YearSummary({ progress, dateLabel, scale }: YearSummaryProps) {
         <ThemeSelector size={48 * scale} />
       </View>
       <Pressable
-        style={styles.percent}
+        style={({ pressed }) => [styles.percent, pressed && styles.pressed]}
         onPress={() => setShowsRemaining((shows) => !shows)}
         accessibilityRole="button"
         accessibilityLabel={`${percent}% ${unit}`}
-        accessibilityHint={`${showsRemaining ? "지난" : "남은"} 비율로 바꿉니다`}
+        accessibilityHint={`${showsRemaining ? "지난" : "남은"} 비율로 바꿔요`}
       >
-        <Text style={styles.percentText} maxFontSizeMultiplier={1}>
+        {/* maxFontSizeMultiplier는 줄 높이가 커지는 것을 막지 못한다 */}
+        <Text style={styles.percentText} allowFontScaling={false}>
           {whole}
           <Text style={styles.percentDecimal}>
             {decimal === undefined ? "%" : `.${decimal}%`}
@@ -136,7 +145,11 @@ export function YearSummary({ progress, dateLabel, scale }: YearSummaryProps) {
           return (
             <Pressable
               key={label}
-              style={[styles.button, isActive && styles.buttonActive]}
+              style={({ pressed }) => [
+                styles.button,
+                isActive && styles.buttonActive,
+                pressed && styles.pressed,
+              ]}
               onPress={() => setShowsRemaining(isRemaining)}
               hitSlop={{ top: buttonSlop, bottom: buttonSlop }}
               accessibilityRole="button"

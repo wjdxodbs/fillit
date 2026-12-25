@@ -289,20 +289,23 @@ export const MONTH_PLANTS: DrawPlant[] = [
   drawChristmasTree,
 ];
 
-/** 계절이 끝나는 진행률. 가을이 끝나면 다시 겨울이다 */
-export const SEASON_END = {
-  winter: 0.14,
-  spring: 0.36,
-  summer: 0.7,
-  autumn: 0.935,
+export type SeasonName = "spring" | "summer" | "autumn" | "winter";
+
+/** 한 해의 진행률(0~1)로 정하는 계절 */
+export function getSeasonName(progress: number): SeasonName {
+  if (progress <= 0.14 || progress > 0.935) return "winter";
+  if (progress <= 0.36) return "spring";
+  if (progress <= 0.7) return "summer";
+  return "autumn";
+}
+
+const SEASON_TREES: Record<SeasonName, DrawPlant> = {
+  winter: drawFir,
+  spring: drawCherryTree,
+  summer: drawGreenTree,
+  autumn: drawMapleTree,
 };
 
 /** 곁섬에 서 있는 나무. 한 해의 진행률(0~1)에 따라 바뀐다 */
-export function drawSeasonTree(b: Shapes, progress: number) {
-  if (progress <= SEASON_END.winter || progress > SEASON_END.autumn) {
-    return drawFir(b);
-  }
-  if (progress <= SEASON_END.spring) return drawCherryTree(b, 0);
-  if (progress <= SEASON_END.summer) return drawGreenTree(b, 0);
-  return drawMapleTree(b, 0);
-}
+export const drawSeasonTree = (b: Shapes, progress: number) =>
+  SEASON_TREES[getSeasonName(progress)](b, 0);

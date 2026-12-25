@@ -1,17 +1,21 @@
 import React, { useEffect, useMemo } from "react";
-import { View } from "react-native";
+import { AppState, View } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { useJuaFont } from "./hooks/useJuaFont";
-import { useGoalFormStore } from "./stores/goalFormStore";
-import { useGoalMenuStore } from "./stores/goalMenuStore";
-import { useThemeSheetStore } from "./stores/themeSheetStore";
+import { useSheetStore } from "./stores/sheetStore";
 import { useTheme } from "./stores/themeStore";
-import { setupNotificationChannel, requestNotificationPermission } from "./utils/notifications";
+import {
+  requestNotificationPermission,
+  rescheduleAllReminders,
+  setupNotificationChannel,
+} from "./utils/notifications";
+import { readSavedDates } from "./utils/savedDatesStorage";
 import { updateFillitWidgets } from "./widgets/widget-task-handler";
 import { AddEditGoalModal } from "./components/goals/AddEditGoalModal";
 import { GoalItemMenu } from "./components/goals/GoalItemMenu";
+import { AppInfoSheet } from "./components/home/AppInfoSheet";
 import { ThemeSheet } from "./components/home/ThemeSheet";
 import { RootTabNavigator, linking } from "./navigation/RootTabNavigator";
 
@@ -23,12 +27,10 @@ type SheetHostProps = {
   children: React.ReactNode;
 };
 
-/** 앱 화면 위에 테마 창, 목표 메뉴, 목표를 쓰는 창을 겹친다. 열려 있는 동안 뒤는 스크린 리더가 읽지 않는다 */
+/** 앱 화면 위에 테마 창, 앱 정보, 목표 메뉴, 목표를 쓰는 창을 겹친다. 열려 있는 동안 뒤는 스크린 리더가 읽지 않는다 */
 function SheetHost({ children }: SheetHostProps) {
-  const isThemeOpen = useThemeSheetStore((state) => state.isOpen);
-  const menu = useGoalMenuStore((state) => state.menu);
-  const form = useGoalFormStore((state) => state.form);
-  const isOpen = isThemeOpen || menu !== null || form !== null;
+  const { isThemeOpen, isInfoOpen, menu, form } = useSheetStore();
+  const isOpen = isThemeOpen || isInfoOpen || menu !== null || form !== null;
   return (
     <>
       {/* collapsable이 없으면 여닫을 때 화면 전체가 떼였다 붙어 Skia 그림이 깜빡일 수 있다 */}
@@ -40,7 +42,10 @@ function SheetHost({ children }: SheetHostProps) {
       >
         {children}
       </View>
+      {/* 창 뒤의 어두운 막에 시계와 배터리가 묻히지 않게 한다 */}
+      {isOpen && <StatusBar style="light" />}
       {isThemeOpen && <ThemeSheet />}
+      {isInfoOpen && <AppInfoSheet />}
       {menu && <GoalItemMenu {...menu} />}
       {form && <AddEditGoalModal {...form} />}
     </>
@@ -52,17 +57,21 @@ function SheetHost({ children }: SheetHostProps) {
  * 목표를 쓰는 창은 쓰던 내용이 사라지므로 그대로 둔다
  */
 function closeSheets() {
-  useThemeSheetStore.getState().setOpen(false);
-  useGoalMenuStore.getState().setMenu(null);
+  useSheetStore.setState({ isThemeOpen: false, isInfoOpen: false, menu: null });
 }
 
-/** 스플래시를 닫고 알림 권한을 묻는다. 권한 창이 먼저 뜨면 앱이 멈춰서 스플래시가 창 뒤에 남는다 */
+/**
+ * 스플래시를 닫고 알림 권한을 묻는다. 권한 창이 먼저 뜨면 앱이 멈춰서 스플래시가 창 뒤에 남는다.
+ * 앱을 강제로 멈추거나 시간대를 바꾸면 예약이 지워지거나 어긋나므로 켤 때마다 다시 건다
+ */
 function handleReady() {
   // 바로 닫으면 화면이 올라오기 전의 흰 창이 보일 수 있어 다음 프레임까지 기다린다
   requestAnimationFrame(() => {
     SplashScreen.hide();
     setupNotificationChannel()
-      .then(() => requestNotificationPermission())
+      .then(requestNotificationPermission)
+      .then(readSavedDates)
+      .then(rescheduleAllReminders)
       .catch(() => {});
   });
 }
@@ -77,22 +86,31 @@ export function AppContent() {
       dark: isDark,
       colors: {
         ...DefaultTheme.colors,
-        primary: theme.grassFilled,
         background: theme.background,
-        card: theme.backgroundSecondary,
-        text: theme.text,
-        border: theme.border,
-        notification: theme.grassFilled,
       },
     }),
     [theme, isDark],
   );
 
+  // 위젯은 앱을 떠날 때 그린다. 앱을 켤 때나 쓰는 동안 그리면 그만큼 화면이 멈춘다
   useEffect(() => {
-    updateFillitWidgets().catch(() => {
-      // 그리지 못하면 이전 그림이 남고 자정에 다시 그린다. Expo Go에는 위젯이 없다
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "background") return;
+      updateFillitWidgets().catch(() => {
+        // 그리지 못하면 이전 그림이 남고 자정에 다시 그린다. Expo Go에는 위젯이 없다
+      });
     });
+    return () => subscription.remove();
   }, []);
+
+  // 화면이 새로 만들어지면(언어나 화면 크기 설정 변경) 남은 창이 사라진 목록에 저장해 목표가 지워지므로 함께 닫는다
+  useEffect(
+    () => () => {
+      closeSheets();
+      useSheetStore.setState({ form: null });
+    },
+    [],
+  );
 
   // 먼저 그린 글자는 글꼴이 준비돼도 바뀌지 않는다. 그동안은 스플래시가 화면을 덮고 있다
   if (!isFontReady) return null;

@@ -13,6 +13,7 @@ import {
 type BottomSheetProps = {
   backdropOpacity: Animated.Value;
   translateY: Animated.Value;
+  isShown: React.RefObject<boolean>;
   handleLayout: (event: LayoutChangeEvent) => void;
   close: () => void;
   /** 뒤로 가기와 배경 누르기. 주지 않으면 바로 닫는다 */
@@ -31,6 +32,7 @@ type BottomSheetProps = {
 export function BottomSheet({
   backdropOpacity,
   translateY,
+  isShown,
   handleLayout,
   close,
   onBack = close,
@@ -65,7 +67,10 @@ export function BottomSheet({
         <Pressable
           accessible={false}
           style={StyleSheet.absoluteFill}
-          onPress={() => onBackdropPress()}
+          onPress={() => {
+            // 목표를 빠르게 두 번 누르면 두 번째는 올라오는 창의 배경에 닿는다
+            if (isShown.current) onBackdropPress();
+          }}
         />
       </Animated.View>
       <Animated.View

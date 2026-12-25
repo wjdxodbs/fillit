@@ -1,4 +1,4 @@
-import { getDayOfYear, isLeapYear } from "./dateUtils";
+import { DAY_MS } from "./dateUtils";
 
 export type YearProgress = {
   year: number;
@@ -14,10 +14,14 @@ export type YearProgress = {
   leftPercent: number;
 };
 
+/** 1월 1일부터 그 달 1일 전까지의 일수. month가 12면 한 해의 일수다. 서머타임이 없는 UTC로 센다 */
+const getDaysBefore = (year: number, month: number) =>
+  (Date.UTC(year, month, 1) - Date.UTC(year, 0, 1)) / DAY_MS;
+
 export function getYearProgress(date: Date): YearProgress {
   const year = date.getFullYear();
-  const day = getDayOfYear(date);
-  const daysInYear = isLeapYear(year) ? 366 : 365;
+  const day = getDaysBefore(year, date.getMonth()) + date.getDate();
+  const daysInYear = getDaysBefore(year, 12);
   // 반올림하면 12월 31일 전에 100%가 될 수 있어 내림한다. 0.1% 단위의 정수로 계산한다
   const goneTenths = Math.floor((day * 1000) / daysInYear);
   return {
@@ -40,6 +44,6 @@ export type MonthSpan = {
 export function getMonthSpans(year: number): MonthSpan[] {
   return Array.from({ length: 12 }, (_, month) => ({
     days: new Date(year, month + 1, 0).getDate(),
-    daysBefore: getDayOfYear(new Date(year, month, 1)) - 1,
+    daysBefore: getDaysBefore(year, month),
   }));
 }

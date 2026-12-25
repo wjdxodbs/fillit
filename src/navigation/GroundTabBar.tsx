@@ -1,16 +1,13 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useMemo } from "react";
 import {
-  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
-  useColorScheme,
   useWindowDimensions,
 } from "react-native";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { SkiaPictureView } from "@shopify/react-native-skia";
-import { setButtonStyleAsync } from "expo-navigation-bar";
 import {
   GROUND_HEADROOM,
   GROUND_HEIGHT,
@@ -19,8 +16,10 @@ import {
 } from "../components/home/garden/ground";
 import { MAX_FONT_SCALE } from "../constants/fontScale";
 import { SIGN_COLORS } from "../constants/gardenPalette";
+import { PRESSED_OPACITY } from "../constants/press";
 import { useHomeLayout } from "../hooks/useHomeLayout";
 import { JUA_FONT } from "../hooks/useJuaFont";
+import { useLightSystemButtons } from "../hooks/useLightSystemButtons";
 import { useTodayStr } from "../hooks/useTodayStr";
 import { useTheme } from "../stores/themeStore";
 import { fromDateStr } from "../utils/dateUtils";
@@ -28,15 +27,12 @@ import { getYearProgress } from "../utils/yearProgress";
 
 const SIGN_HEIGHT = 23;
 const SIGN_BOTTOM = 11;
-// 안드로이드 9까지는 시스템 바가 투명하지 않아 버튼 색을 시스템에 맡긴다
-const MIN_TRANSPARENT_NAV_API = 29;
 
 const LABELS: Record<string, string> = { Home: "홈", Dates: "목표" };
 
 /** 화면 맨 아래의 땅이 탭 바다. 집은 홈, 깃발은 목표이고 고른 쪽이 크게 선다. */
 export function GroundTabBar({ state, navigation }: BottomTabBarProps) {
   const { isDark } = useTheme();
-  const systemScheme = useColorScheme();
   const { insets, frame, scale } = useHomeLayout();
   const fontScale = Math.min(useWindowDimensions().fontScale, MAX_FONT_SCALE);
   const signHeight = SIGN_HEIGHT * fontScale;
@@ -54,17 +50,7 @@ export function GroundTabBar({ state, navigation }: BottomTabBarProps) {
     });
   }, [todayStr, frame.width, insets.bottom, scale, isDark, state.index]);
 
-  // 흙은 테마와 상관없이 어두워 버튼을 밝게 한다. 시스템 테마가 바뀌면 안드로이드가 버튼 색을 되돌리므로 그때도 다시 정한다
-  useEffect(() => {
-    if (
-      Platform.OS === "android" &&
-      Platform.Version >= MIN_TRANSPARENT_NAV_API
-    ) {
-      setButtonStyleAsync("light").catch(() => {
-        // 실패하면 시스템이 정한 버튼 색으로 남는다
-      });
-    }
-  }, [systemScheme]);
+  useLightSystemButtons();
 
   return (
     <View
@@ -96,7 +82,7 @@ export function GroundTabBar({ state, navigation }: BottomTabBarProps) {
         return (
           <TouchableOpacity
             key={route.key}
-            activeOpacity={0.65}
+            activeOpacity={PRESSED_OPACITY}
             onPress={onPress}
             accessibilityRole="tab"
             accessibilityLabel={label}

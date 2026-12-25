@@ -1,4 +1,4 @@
-import { Skia, TileMode } from "@shopify/react-native-skia";
+import { Skia } from "@shopify/react-native-skia";
 import {
   GRASS_RAMP,
   GRASS_SHADE_COLOR,
@@ -8,17 +8,18 @@ import {
   rampColor,
 } from "../../../constants/gardenPalette";
 import {
+  FRAME_WIDTH,
   bake,
   createBrush,
   drawAt,
   drawLayer,
+  fillGradient,
   type Brush,
   type PixelGrid,
   type Point,
   type Shapes,
 } from "./brush";
-import { FRAME_WIDTH } from "./island";
-import { SEASON_END, drawSeasonTree } from "./plants";
+import { drawSeasonTree, getSeasonName } from "./plants";
 import { seededRandom } from "./random";
 
 /** 시안 좌표로 나타낸 화면 영역. 섬은 (0, 0)~(360, 760) 안에 그려진다 */
@@ -60,21 +61,13 @@ export function drawSky(
   isDark: boolean,
 ) {
   const ramps = SKY_RAMPS[isDark ? "dark" : "light"];
-  const paint = Skia.Paint();
-  paint.setDither(true);
-  paint.setShader(
-    Skia.Shader.MakeLinearGradient(
-      { x: 0, y: top },
-      { x: 0, y: top + height * 0.84 },
-      [
-        Skia.Color(rampColor(ramps.top, progress)),
-        Skia.Color(rampColor(ramps.bottom, progress)),
-      ],
-      null,
-      TileMode.Clamp,
-    ),
+  fillGradient(
+    b,
+    Skia.XYWHRect(left, top, width, height),
+    rampColor(ramps.top, progress),
+    rampColor(ramps.bottom, progress),
+    height * 0.84,
   );
-  b.canvas.drawRect(Skia.XYWHRect(left, top, width, height), paint);
 
   if (isDark) {
     for (let i = 0; i < 70; i++) {
@@ -329,27 +322,26 @@ export function drawIslets(b: Brush, progress: number, isDark: boolean) {
   drawAt(ground, treeX, treeY, 1.15, () => drawSeasonTree(ground, progress));
 }
 
-type ParticleKind = "snow" | "petal" | "firefly" | "leaf";
-
-export function getParticleKind(
-  progress: number,
-  isDark: boolean,
-): ParticleKind | null {
-  if (progress <= SEASON_END.winter || progress > SEASON_END.autumn) {
-    return "snow";
+function getParticleKind(progress: number, isDark: boolean) {
+  switch (getSeasonName(progress)) {
+    case "winter":
+      return "snow";
+    case "spring":
+      return "petal";
+    case "summer":
+      return isDark ? "firefly" : null;
+    case "autumn":
+      return progress < 0.915 ? "leaf" : null;
   }
-  if (progress <= SEASON_END.spring) return "petal";
-  if (progress <= SEASON_END.summer) return isDark ? "firefly" : null;
-  if (progress < 0.915) return "leaf";
-  return null;
 }
 
 const PETAL_COLORS = ["#ff9fc0", "#ffd0df"];
 const LEAF_COLORS = ["#e4602a", "#f5a53a", "#b8341a"];
 
+/** 눈, 꽃잎, 낙엽, 반딧불이. top부터 350 높이 안에서 흩날린다 */
 export function drawParticles(
   b: Shapes,
-  viewport: Pick<Viewport, "left" | "width">,
+  { left, top, width }: Omit<Viewport, "height">,
   progress: number,
   seconds: number,
   isDark: boolean,
@@ -357,16 +349,16 @@ export function drawParticles(
   const kind = getParticleKind(progress, isDark);
   if (!kind) return;
   // 넓은 화면에서도 같은 간격으로 흩날리게 한다
-  const count = Math.round((22 * viewport.width) / FRAME_WIDTH);
+  const count = Math.round((22 * width) / FRAME_WIDTH);
   for (let i = 0; i < count; i++) {
     const speed = kind === "firefly" ? 0 : 9 + seededRandom(i, 3) * 12;
     const x =
-      viewport.left +
-      ((seededRandom(i, 1) * viewport.width +
+      left +
+      ((seededRandom(i, 1) * width +
         Math.sin(seconds * 0.9 + i) * 9 +
-        viewport.width) %
-        viewport.width);
-    const y = 270 + ((seededRandom(i, 2) * 350 + seconds * speed) % 350);
+        width) %
+        width);
+    const y = top + ((seededRandom(i, 2) * 350 + seconds * speed) % 350);
     if (kind === "snow") {
       b.circle(x, y, 1.4 + seededRandom(i, 4) * 1.8, "#ffffff");
     } else if (kind === "firefly") {

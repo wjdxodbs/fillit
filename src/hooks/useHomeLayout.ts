@@ -2,11 +2,11 @@ import {
   useSafeAreaFrame,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import { FRAME_WIDTH } from "../components/home/garden/island";
+import { FRAME_WIDTH } from "../components/home/garden/brush";
 
 /** 탭 바를 위해 시스템 영역 위에 비워 두는 높이 */
 export const TAB_BAR_SPACE = 76;
-/** 시안 좌표로 나타낸 홈의 좌우 여백 */
+/** 모든 화면의 좌우 여백 */
 export const HOME_SIDE_MARGIN = 20;
 // 날짜 줄의 위부터 탭 바의 위까지의 높이
 const FRAME_HEIGHT = 656;

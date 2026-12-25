@@ -3,10 +3,13 @@ import {
   DEEP_SOIL_COLORS,
   SIGN_COLORS,
   TODAY_COLOR,
+  tintNight,
+  tintNightCrop,
 } from "../constants/gardenPalette";
 import {
   HERO_HILL,
   RIDGE_DEPTH,
+  SKY_LENGTH,
   drawHeroSunOrMoon,
   drawHill,
   drawMountains,
@@ -14,12 +17,11 @@ import {
   getHillColors,
   getHillLayout,
   getSkyColor,
-  type HillStatus,
   type SceneDate,
 } from "../components/goals/scene/hills";
 import { drawParticles } from "../components/home/garden/backdrop";
 import { getTurf } from "../components/home/garden/ground";
-import { tintNight, tintNightCrop } from "../components/home/garden/island";
+import type { GoalStatus } from "../utils/goalProgress";
 import { getMonthSpans, type YearProgress } from "../utils/yearProgress";
 import { createSvg, type SvgBrush } from "./svgBrush";
 
@@ -27,9 +29,6 @@ export type WidgetSize = { width: number; height: number };
 
 /** 글자와 밭의 좌우 여백 */
 export const WIDGET_MARGIN = 18;
-
-/** 하늘색이 다 바뀌는 높이. 목표 목록과 같다 */
-const SKY_LENGTH = 244;
 
 // 목표 위젯. 이보다 낮으면 말풍선과 산이 들어가지 않아 한 줄 그림으로 바꾼다
 const GOAL_FULL_HEIGHT = 168;
@@ -70,7 +69,7 @@ export function getGoalWidgetLayout({ height }: WidgetSize, textScale: number) {
 type GoalPictureOptions = {
   size: WidgetSize;
   textScale: number;
-  status: HillStatus;
+  status: GoalStatus;
   /** 지난 기간의 비율(0~1) */
   ratio: number;
   /** 목표일의 달(0-indexed). 날짜가 깨졌으면 NaN이다 */
@@ -112,7 +111,13 @@ export function createGoalSvg({
       drawHeroSunOrMoon(b, width, SUN_TOP, date.isDark, pillX);
     }
     // 능선 아래로 내려간 것은 언덕이 덮는다
-    drawFalling(b, width, isLow ? textBottom : FALLING_TOP, date);
+    drawParticles(
+      b,
+      { left: 0, top: isLow ? textBottom : FALLING_TOP, width },
+      date.yearRatio,
+      0,
+      date.isDark,
+    );
     const slopeTop = ridgeTop + RIDGE_DEPTH * scale;
     if (slopeTop < height) {
       b.gradient(slopeTop, height - slopeTop, color.top, color.bottom);
@@ -140,19 +145,6 @@ const drawSky = (b: SvgBrush, height: number, date: SceneDate) =>
     getSkyColor("bottom", date),
     SKY_LENGTH,
   );
-
-/** 눈, 꽃잎, 낙엽, 반딧불이. 홈에서 흩날리는 높이(270부터)를 top부터로 옮긴다 */
-function drawFalling(
-  b: SvgBrush,
-  width: number,
-  top: number,
-  { yearRatio, isDark }: SceneDate,
-) {
-  b.canvas.save();
-  b.canvas.translate(0, top - 270);
-  drawParticles(b, { left: 0, width }, yearRatio, 0, isDark);
-  b.canvas.restore();
-}
 
 // 올해 위젯. 이보다 낮으면 달 숫자가 들어가지 않는다
 const YEAR_FULL_HEIGHT = 160;
@@ -215,7 +207,13 @@ export function createYearSvg(
 
   return createSvg(size, (b) => {
     drawSky(b, height, date);
-    drawFalling(b, width, FALLING_TOP, date);
+    drawParticles(
+      b,
+      { left: 0, top: FALLING_TOP, width },
+      progress.ratio,
+      0,
+      isDark,
+    );
     b.gradient(
       soilTop,
       height - soilTop,

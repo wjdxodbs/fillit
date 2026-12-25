@@ -15,6 +15,9 @@ import {
 } from "@shopify/react-native-skia";
 import { mixColor } from "../../../constants/gardenPalette";
 
+/** 홈 시안의 기준 폭 */
+export const FRAME_WIDTH = 360;
+
 export type Point = [number, number];
 
 export type Tint = { color: string; amount: number };
@@ -167,6 +170,28 @@ export function createBrush(canvas: SkCanvas, tint?: Tint) {
 }
 
 export type Brush = ReturnType<typeof createBrush>;
+
+/** 위에서 아래로 색이 바뀌는 네모. 색은 length만큼 내려가는 동안 다 바뀐다 */
+export function fillGradient(
+  { canvas }: Brush,
+  rect: SkRect,
+  from: string,
+  to: string,
+  length = rect.height,
+) {
+  const paint = Skia.Paint();
+  paint.setDither(true);
+  paint.setShader(
+    Skia.Shader.MakeLinearGradient(
+      { x: 0, y: rect.y },
+      { x: 0, y: rect.y + length },
+      [Skia.Color(from), Skia.Color(to)],
+      null,
+      TileMode.Clamp,
+    ),
+  );
+  canvas.drawRect(rect, paint);
+}
 
 export function record(
   draw: (brush: Brush) => void,

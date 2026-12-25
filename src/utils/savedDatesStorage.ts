@@ -1,17 +1,27 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { SavedDate } from "../types";
+import { fromDateStr, parseDateStr, toDateStr } from "./dateUtils";
 
 const STORAGE_KEY = "saved_dates";
 const BACKUP_KEY_PREFIX = "saved_dates.backup.";
+
+/** 없는 날짜면 빈 문자열. 화면은 빈 날짜를 날짜가 깨진 목표로 다룬다 */
+function toValidDateStr(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const { month, day } = parseDateStr(value);
+  // 13월이나 2월 30일은 Date가 다른 날로 바꾼다
+  const date = fromDateStr(value);
+  const isReal = date.getMonth() === month && date.getDate() === day;
+  return isReal ? toDateStr(date) : "";
+}
 
 function migrateSavedDates(raw: Record<string, unknown>[]): SavedDate[] {
   return raw.map((item) => {
     const id = String(item.id ?? "");
     const title = String(item.title ?? "");
     // 구버전 데이터 호환: 단일 date 필드 → baseDate/targetDate로 마이그레이션
-    const date = item.date as string | undefined;
-    const baseDate = (item.baseDate as string) ?? date ?? "";
-    const targetDate = (item.targetDate as string) ?? date ?? "";
+    const baseDate = toValidDateStr(item.baseDate ?? item.date);
+    const targetDate = toValidDateStr(item.targetDate ?? item.date);
     return { id, title, baseDate, targetDate };
   });
 }

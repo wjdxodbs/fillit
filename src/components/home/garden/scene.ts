@@ -12,6 +12,8 @@ import {
 import { record, type PixelGrid } from "./brush";
 import { createIsland } from "./island";
 
+/** 눈이나 꽃잎이 흩날리기 시작하는 높이. 그 위에는 글자가 있다 */
+const PARTICLES_TOP = 270;
 /** 하늘의 움직임까지 모두 멈추는 시각(초) */
 export const SCENE_DURATION = 6;
 
@@ -60,6 +62,12 @@ export function createGardenScene({
       drawClouds(b, seconds);
       drawBalloon(b, seconds);
       drawIsland(b, seconds);
-      drawParticles(b, viewport, progress, seconds, isDark);
+      drawParticles(
+        b,
+        { left: viewport.left, top: PARTICLES_TOP, width: viewport.width },
+        progress,
+        seconds,
+        isDark,
+      );
     });
 }

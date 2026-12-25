@@ -1,10 +1,12 @@
-import { Platform } from "react-native";
+import { Alert, Linking, Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import type { SavedDate } from "../types";
 import { parseDateStr } from "./dateUtils";
 
 const GOAL_CHANNEL_ID = "goal-reminders";
 const REMINDER_HOUR = 9;
+const OFFERED_KEY = "notification_offered";
 const REMINDER_ID_SUFFIX = /_(d1|dday)$/;
 
 export async function setupNotificationChannel() {
@@ -52,7 +54,61 @@ export function subscribeNotificationTap(onTap: () => void): () => void {
 }
 
 export async function requestNotificationPermission(): Promise<void> {
+  // Android는 허용했거나 더 물을 수 없을 때도 요청하면 빈 권한 화면을 띄워 앱을 잠깐 멈춘다
+  const { granted, canAskAgain } = await Notifications.getPermissionsAsync();
+  if (granted || !canAskAgain) return;
   await Notifications.requestPermissionsAsync();
+}
+
+export async function areNotificationsOn(): Promise<boolean> {
+  const [{ granted }, channel] = await Promise.all([
+    Notifications.getPermissionsAsync(),
+    Notifications.getNotificationChannelAsync(GOAL_CHANNEL_ID),
+  ]);
+  // 폰 설정에서 "목표일 알림"만 꺼 둘 수도 있다
+  return (
+    granted && channel?.importance !== Notifications.AndroidImportance.NONE
+  );
+}
+
+/** 권한 창을 띄우고, 더는 뜨지 않으면 폰의 앱 설정을 연다 */
+export async function showNotificationSettings(): Promise<void> {
+  try {
+    const before = await Notifications.getPermissionsAsync();
+    if (!before.granted) {
+      // 창을 그냥 닫았거나 백업에서 복원했으면 canAskAgain이 false여도 창이 뜬다
+      const after = await Notifications.requestPermissionsAsync();
+      if (after.granted || before.canAskAgain || after.canAskAgain) return;
+    }
+    await Linking.openSettings();
+  } catch {
+    Alert.alert(
+      "설정을 열지 못했어요",
+      "폰의 설정에서 Fillit의 알림을 켜 주세요.",
+    );
+  }
+}
+
+/** 알림이 꺼진 채 목표를 저장하면 알림이 오지 않는다고 한 번만 알린다 */
+export async function offerNotifications(): Promise<void> {
+  try {
+    if (await areNotificationsOn()) return;
+    if (await AsyncStorage.getItem(OFFERED_KEY)) return;
+    await AsyncStorage.setItem(OFFERED_KEY, "1");
+  } catch {
+    // 안내하지 못해도 목표는 저장됐고, 앱 정보에서 알림이 꺼진 것을 볼 수 있다
+    return;
+  }
+  Alert.alert(
+    "알림이 꺼져 있어요",
+    "알림을 켜면 목표일 하루 전과 당일 아침 9시쯤에 알려요.",
+    [
+      { text: "다음에", style: "cancel" },
+      { text: "알림 켜기", onPress: showNotificationSettings },
+    ],
+    // 안드로이드의 뒤로 가기로 닫히게 한다
+    { cancelable: true },
+  );
 }
 
 async function syncReminder(
@@ -95,8 +151,8 @@ async function syncGoalReminders(
       goal.id + "_d1",
       new Date(year, month, day - 1, REMINDER_HOUR),
       {
-        title: "목표일이 내일이에요!",
-        body: `'${goal.title}' 목표일이 내일입니다.`,
+        title: goal.title,
+        body: "내일이 목표일이에요",
       },
       scheduled,
     ),
@@ -104,35 +160,26 @@ async function syncGoalReminders(
       goal.id + "_dday",
       new Date(year, month, day, REMINDER_HOUR),
       {
-        title: "오늘이 목표일이에요!",
-        body: `'${goal.title}' 목표일 당일입니다.`,
+        title: goal.title,
+        body: "오늘이 목표일이에요",
       },
       scheduled,
     ),
   ]);
 }
 
-export async function scheduleGoalReminder(goal: SavedDate): Promise<void> {
-  await syncGoalReminders(
-    goal,
-    await Notifications.getAllScheduledNotificationsAsync(),
-  );
+let lastReschedule: Promise<void> = Promise.resolve();
+
+/** 목표마다 알림을 걸고, 지워진 목표의 알림은 없앤다 */
+export function rescheduleAllReminders(goals: SavedDate[]): Promise<void> {
+  // 앞의 예약이 끝나기 전에 시작하면 그사이 지운 목표의 알림이 남을 수 있어 차례로 한다
+  lastReschedule = lastReschedule
+    .catch(() => {})
+    .then(() => syncAllReminders(goals));
+  return lastReschedule;
 }
 
-export async function cancelGoalReminder(goalId: string): Promise<void> {
-  await Promise.all([
-    Notifications.cancelScheduledNotificationAsync(goalId + "_d1").catch(
-      () => {},
-    ),
-    Notifications.cancelScheduledNotificationAsync(goalId + "_dday").catch(
-      () => {},
-    ),
-  ]);
-}
-
-export async function rescheduleAllReminders(
-  goals: SavedDate[],
-): Promise<void> {
+async function syncAllReminders(goals: SavedDate[]): Promise<void> {
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   const goalIds = new Set(goals.map((goal) => goal.id));
   const removedGoalReminderIds = scheduled

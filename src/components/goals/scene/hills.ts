@@ -4,7 +4,6 @@ import {
   Skia,
   StrokeCap,
   StrokeJoin,
-  TileMode,
   type SkPicture,
 } from "@shopify/react-native-skia";
 import {
@@ -16,6 +15,7 @@ import {
   mixColor,
   rampColor,
 } from "../../../constants/gardenPalette";
+import type { GoalStatus } from "../../../utils/goalProgress";
 import {
   drawCloud,
   drawMoon,
@@ -23,15 +23,20 @@ import {
   drawSun,
 } from "../../home/garden/backdrop";
 import {
+  FRAME_WIDTH,
   drawAt,
+  fillGradient,
   record,
   type Brush,
   type Point,
   type Shapes,
 } from "../../home/garden/brush";
-import { drawGoalFlag, getSeason, getTurf } from "../../home/garden/ground";
-import { FRAME_WIDTH } from "../../home/garden/island";
-import { MONTH_PLANTS, drawSeasonTree } from "../../home/garden/plants";
+import { drawGoalFlag, getSeasonDecor, getTurf } from "../../home/garden/ground";
+import {
+  MONTH_PLANTS,
+  drawSeasonTree,
+  getSeasonName,
+} from "../../home/garden/plants";
 import { seededRandom } from "../../home/garden/random";
 import {
   drawFence,
@@ -40,9 +45,6 @@ import {
   drawTraveler,
   drawTreePair,
 } from "./figures";
-
-/** 시작 전, 가는 중, 오늘이 목표일, 목표일이 지남 */
-export type HillStatus = "waiting" | "walking" | "today" | "arrived";
 
 /** 날짜와 테마. 하늘, 풀, 나무, 옷차림을 정한다 */
 export type SceneDate = {
@@ -61,6 +63,8 @@ export const RIDGE_DEPTH = 46;
 export const BADGE_SIZE = { width: 56, height: 52 };
 
 const RIDGE_SEGMENTS = 48;
+/** 하늘색이 다 바뀌는 높이 */
+export const SKY_LENGTH = 244;
 
 // 가로 위치는 모두 화면 폭에 대한 비율이다
 const PATH_START = 0.08;
@@ -245,21 +249,13 @@ function drawSky(
   date: SceneDate,
   starTop = 0,
 ) {
-  const paint = Skia.Paint();
-  paint.setDither(true);
-  paint.setShader(
-    Skia.Shader.MakeLinearGradient(
-      { x: 0, y: 0 },
-      { x: 0, y: 244 },
-      [
-        Skia.Color(getSkyColor("top", date)),
-        Skia.Color(getSkyColor("bottom", date)),
-      ],
-      null,
-      TileMode.Clamp,
-    ),
+  fillGradient(
+    b,
+    Skia.XYWHRect(0, 0, width, ridgeTop),
+    getSkyColor("top", date),
+    getSkyColor("bottom", date),
+    SKY_LENGTH,
   );
-  b.canvas.drawRect(Skia.XYWHRect(0, 0, width, ridgeTop), paint);
 
   if (date.isDark) drawStars(b, width, starTop);
 }
@@ -344,9 +340,8 @@ function drawHeroSky(
     ClipOp.Intersect,
     true,
   );
-  // 홈에서 흩날리는 높이(270부터)를 이 하늘로 옮긴다. 제목줄 아래의 흐려지는 곳은 비운다
-  b.canvas.translate(0, -258);
-  drawParticles(b, { left: 0, width }, yearRatio, 0, isDark);
+  // 제목줄 아래의 흐려지는 곳은 비운다
+  drawParticles(b, { left: 0, top: 12, width }, yearRatio, 0, isDark);
   b.canvas.restore();
 }
 
@@ -379,7 +374,7 @@ export function drawMountains(
     ],
     far,
   );
-  if (getSeason(yearRatio).name === "winter") {
+  if (getSeasonName(yearRatio) === "winter") {
     [mountains[1], mountains[3], mountains[7]].forEach(([peak, y]) => {
       const x = peak * stretch;
       b.poly(
@@ -423,7 +418,7 @@ export function drawHeroSunOrMoon(
 type HillOptions = {
   width: number;
   index: number;
-  status: HillStatus;
+  status: GoalStatus;
   /** 지난 기간의 비율(0~1) */
   ratio: number;
 };
@@ -479,7 +474,7 @@ export function createHillPicture({
   month: number;
   color: HillColors;
   date: SceneDate;
-  /** 목표를 쓰는 창의 큰 언덕. 말풍선이 없고, 도착일을 고르기 전에는 깃발이 점선이다 */
+  /** 목표를 쓰는 창의 큰 언덕. 말풍선이 없고, 목표일을 고르기 전에는 깃발이 점선이다 */
   form?: { hasTarget: boolean; hasSunOrMoon: boolean };
 }): SkPicture {
   const { width, index, status } = options;
@@ -531,7 +526,7 @@ export function drawHill(
   const { yearRatio, isDark } = date;
   const { scale, turfHeight, pathEnd, flagScale, cropCount } =
     getHillSize(index);
-  const { name: season, litter } = getSeason(yearRatio);
+  const { litter } = getSeasonDecor(yearRatio);
   const layout = getHillLayout(options);
   const { ridge } = layout;
   const isAtFlag = status === "today" || status === "arrived";
@@ -544,7 +539,7 @@ export function drawHill(
     drawAt(land, u * width, ridge(u) + 3, scale, () => {
       if (kind === 0) drawTreePair(land, yearRatio);
       else if (kind === 1) drawFence(land, isDark);
-      else drawSeasonProp(land, season);
+      else drawSeasonProp(land, getSeasonName(yearRatio));
     });
   }
 
@@ -573,24 +568,30 @@ export function drawHill(
     );
   }
 
+  const { travelerX: x, travelerY: y, pillTip } = layout;
+  // 날짜가 깨진 목표에는 여행자가 없다
+  const hasTraveler = !Number.isNaN(month);
+  // 작물 위에 그리면 뒤의 작물이 바랜 것처럼 보인다
+  if (hasTraveler) drawTravelerGlow(b, x, y, scale);
+
   // 지나온 길에는 작물, 남은 길에는 씨앗. 넓은 화면에서도 간격을 지킨다
   const crops = status === "arrived" ? ARRIVED_CROP_COUNT : cropCount;
   const count = Math.round((crops * width) / FRAME_WIDTH);
   for (let i = 0; i < count; i++) {
     const u = PATH_START + ((pathEnd - PATH_START) * (i + 0.35)) / count;
-    const x = u * width;
-    const y = ridge(u) + 2;
-    const gap = ((x - layout.travelerX) * 100) / FRAME_WIDTH;
+    const cropX = u * width;
+    const cropY = ridge(u) + 2;
+    const gap = ((cropX - x) * 100) / FRAME_WIDTH;
     if (isAtFlag || (status === "walking" && gap < -3.5 * scale)) {
       const size = scale * (0.88 + seededRandom(i, index) * 0.3);
-      drawAt(land, x, y + (i % 2) * 2, size, () =>
+      drawAt(land, cropX, cropY + (i % 2) * 2, size, () =>
         MONTH_PLANTS[month]?.(land, i),
       );
     } else if (gap > 3 * scale) {
       const size = Math.sqrt(scale);
       b.oval(
-        x,
-        y + 3.4,
+        cropX,
+        cropY + 3.4,
         3 * size,
         1.5 * size,
         isDark ? NIGHT_SEED_COLOR : SEED_COLOR,
@@ -614,8 +615,7 @@ export function drawHill(
     drawFlag,
   );
 
-  const { travelerX: x, travelerY: y, pillTip } = layout;
-  if (!Number.isNaN(month)) {
+  if (hasTraveler) {
     drawTravelerAt(b, x, y, scale, date, status === "walking");
   }
   if (!hasPill || status === "arrived") return;
@@ -649,13 +649,24 @@ function drawPlannedFlag(b: Brush, isDark: boolean) {
 
 export const TRAVELER_BADGE_SIZE = { width: 20, height: 27 };
 
-/** 달력의 출발 칸에 세우는 작은 여행자 */
+/** 달력의 시작일 칸에 세우는 작은 여행자 */
 export const createTravelerPicture = ({ yearRatio }: SceneDate): SkPicture =>
   record((b) =>
     drawAt(b, 11, TRAVELER_BADGE_SIZE.height - 1, 0.8, () =>
-      drawTraveler(b, getSeason(yearRatio).name, false),
+      drawTraveler(b, getSeasonName(yearRatio), false),
     ),
   );
+
+/** 여행자가 어디 있는지 눈에 띄게 하는 둘레의 붉은 빛 */
+function drawTravelerGlow(b: Shapes, x: number, y: number, scale: number) {
+  b.glow(
+    x,
+    y - 9 * scale,
+    34 * scale,
+    "rgba(255,96,124,0.4)",
+    "rgba(255,96,124,0)",
+  );
+}
 
 function drawTravelerAt(
   b: Shapes,
@@ -665,17 +676,10 @@ function drawTravelerAt(
   { yearRatio, isDark }: SceneDate,
   isWalking: boolean,
 ) {
-  b.glow(
-    x,
-    y - 9 * scale,
-    34 * scale,
-    "rgba(255,96,124,0.4)",
-    "rgba(255,96,124,0)",
-  );
   b.oval(x, y + 0.8, 6 * scale, 1.8 * scale, "rgba(20,30,50,0.22)");
   const figure = b.tinted(isDark ? NIGHT_TRAVELER : undefined);
   drawAt(figure, x, y, scale * 1.08, () =>
-    drawTraveler(figure, getSeason(yearRatio).name, isWalking),
+    drawTraveler(figure, getSeasonName(yearRatio), isWalking),
   );
 }
 
@@ -740,14 +744,10 @@ export function createEmptyHillPicture(
       HERO_HILL.flagScale,
       () => drawGoalFlag(b, date.isDark),
     );
-    drawTravelerAt(
-      b,
-      width * 0.12,
-      ridge(0.12) + 2,
-      HERO_HILL.scale,
-      date,
-      false,
-    );
+    const x = width * 0.12;
+    const y = ridge(0.12) + 2;
+    drawTravelerGlow(b, x, y, HERO_HILL.scale);
+    drawTravelerAt(b, x, y, HERO_HILL.scale, date, false);
   });
 }
 
@@ -812,7 +812,7 @@ export function createSceneryPicture(
       drawAt(land, x, y, scale, () => drawFence(land, isDark));
     const prop = (x: number, y: number, scale: number) =>
       drawAt(land, x, y, scale, () =>
-        drawSeasonProp(land, getSeason(yearRatio).name),
+        drawSeasonProp(land, getSeasonName(yearRatio)),
       );
 
     const rows = Math.floor(height / SCENERY_ROW_HEIGHT);

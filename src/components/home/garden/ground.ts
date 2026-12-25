@@ -1,13 +1,15 @@
 import { ClipOp, Skia, type SkPicture } from "@shopify/react-native-skia";
 import {
   FLAG_COLOR,
-  PEBBLE_COLOR,
   GRASS_RAMP,
   GRASS_SHADE_COLOR,
+  NIGHT_TINT,
+  PEBBLE_COLOR,
   SNOW_TIMES,
   SOIL_COLOR,
   mixColor,
   rampColor,
+  tintNight,
 } from "../../../constants/gardenPalette";
 import { drawHouse, drawHouseWindow } from "./backdrop";
 import {
@@ -18,8 +20,7 @@ import {
   type Point,
   type Shapes,
 } from "./brush";
-import { NIGHT_TINT, tintNight } from "./island";
-import { MONTH_PLANTS, SEASON_END } from "./plants";
+import { MONTH_PLANTS, getSeasonName, type SeasonName } from "./plants";
 import { clamp } from "./random";
 
 /** 시스템 영역 위로 보이는 땅의 높이 */
@@ -54,12 +55,7 @@ const PEBBLES: Point[] = [
   [0.08, 63],
 ];
 
-export type SeasonName = "spring" | "summer" | "autumn" | "winter";
-
-type Season = {
-  name: SeasonName;
-  /** 이 진행률까지 이어지는 계절 */
-  until: number;
+type SeasonDecor = {
   /** 장식으로 심는 작물의 달(0-indexed) */
   plant: number;
   plantScale: number;
@@ -69,18 +65,14 @@ type Season = {
   sheetPlants: { month: number; seed: number; right: number; size: number }[];
 };
 
-const WINTER = {
-  name: "winter" as const,
-  plant: 0,
-  plantScale: 0.5,
-  litter: [],
-  sheetPlants: [{ month: 1, seed: 0, right: 74, size: 1.55 }],
-};
-const SEASONS: Season[] = [
-  { until: SEASON_END.winter, ...WINTER },
-  {
-    name: "spring",
-    until: SEASON_END.spring,
+const SEASON_DECOR: Record<SeasonName, SeasonDecor> = {
+  winter: {
+    plant: 0,
+    plantScale: 0.5,
+    litter: [],
+    sheetPlants: [{ month: 1, seed: 0, right: 74, size: 1.55 }],
+  },
+  spring: {
     plant: 3,
     plantScale: 0.75,
     litter: ["#ff9fc0", "#ffd0df"],
@@ -89,9 +81,7 @@ const SEASONS: Season[] = [
       { month: 3, seed: 2, right: 62, size: 1.2 },
     ],
   },
-  {
-    name: "summer",
-    until: SEASON_END.summer,
+  summer: {
     plant: 4,
     plantScale: 0.72,
     litter: [],
@@ -100,9 +90,7 @@ const SEASONS: Season[] = [
       { month: 7, seed: 0, right: 62, size: 1 },
     ],
   },
-  {
-    name: "autumn",
-    until: SEASON_END.autumn,
+  autumn: {
     plant: 9,
     plantScale: 0.72,
     litter: ["#db6636", "#c8452e", "#ef9833"],
@@ -111,8 +99,7 @@ const SEASONS: Season[] = [
       { month: 9, seed: 0, right: 60, size: 1.1 },
     ],
   },
-  { until: 1, ...WINTER },
-];
+};
 
 const PLANT_SPOTS = [0.045, 0.09, 0.47, 0.95];
 const LITTER_SPOTS = [0.13, 0.39, 0.55, 0.61, 0.9];
@@ -126,8 +113,8 @@ export const createHill = (width: number): Point[] =>
     return [u * width, hillY(u)];
   });
 
-export const getSeason = (progress: number): Season =>
-  SEASONS.find(({ until }) => progress <= until) ?? SEASONS[SEASONS.length - 1];
+export const getSeasonDecor = (progress: number) =>
+  SEASON_DECOR[getSeasonName(progress)];
 
 type TurfColors = { top: string; side: string; edge: string };
 
@@ -258,7 +245,7 @@ export function createGroundPicture({
   isDark,
   selected,
 }: GroundOptions): SkPicture {
-  const { plant, plantScale, litter } = getSeason(progress);
+  const { plant, plantScale, litter } = getSeasonDecor(progress);
   const hill = createHill(width);
   const soilBottom = GROUND_HEIGHT + bottomInset;
 

@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import {
   Alert,
+  Pressable,
   SectionList,
   StyleSheet,
   Text,
@@ -13,21 +14,24 @@ import {
   useSafeAreaFrame,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { LIST_PRESS_DELAY, PRESSED_OPACITY } from "../constants/press";
 import { useTodayStr } from "../hooks/useTodayStr";
 import { HOME_SIDE_MARGIN, TAB_BAR_SPACE } from "../hooks/useHomeLayout";
 import { JUA_FONT } from "../hooks/useJuaFont";
-import { useGoalFormStore } from "../stores/goalFormStore";
-import { useGoalMenuStore } from "../stores/goalMenuStore";
+import { useSheetStore } from "../stores/sheetStore";
 import { useTheme } from "../stores/themeStore";
 import { useSavedDates } from "../hooks/useSavedDates";
 import type { SavedDate } from "../types";
 import type { Theme } from "../theme";
 import { ArrivedGoalItem } from "../components/goals/ArrivedGoalItem";
-import { EmptyGoalPath } from "../components/goals/EmptyGoalPath";
+import {
+  EmptyGoalPath,
+  type EmptyKind,
+} from "../components/goals/EmptyGoalPath";
 import { GoalListItem } from "../components/goals/GoalListItem";
 import { StaticPicture } from "../components/common/StaticPicture";
-import { SkeletonGoalList } from "../components/goals/SkeletonGoalList";
 import {
+  HERO_HILL,
   MEADOW_RIDGE_TOP,
   RIDGE_DEPTH,
   SCENERY_ROW_HEIGHT,
@@ -82,7 +86,7 @@ const createStyles = (theme: Theme) =>
     },
     headerCount: {
       fontFamily: JUA_FONT,
-      fontSize: 19,
+      fontSize: 20,
       includeFontPadding: false,
       color: theme.homeInk,
     },
@@ -137,6 +141,9 @@ const createStyles = (theme: Theme) =>
       justifyContent: "center",
       gap: 4,
     },
+    pressed: {
+      opacity: PRESSED_OPACITY,
+    },
     moreText: {
       fontSize: 14,
       fontFamily: JUA_FONT,
@@ -166,7 +173,8 @@ export function DatesListScreen() {
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
   const { width } = useSafeAreaFrame();
-  const { dates, loading, add, update, remove } = useSavedDates();
+  const { dates, loading, loadFailed, reload, add, update, remove } =
+    useSavedDates();
   const todayStr = useTodayStr();
 
   const [showsAllArrived, setShowsAllArrived] = useState(false);
@@ -174,7 +182,9 @@ export function DatesListScreen() {
   const [spareHeight, setSpareHeight] = useState(0);
 
   const { active, arrived } = useMemo(() => {
-    const isArrived = (d: SavedDate) => d.targetDate < todayStr;
+    // 날짜가 깨진 목표(빈 문자열)는 언덕을 그릴 수 없어 도착한 목표와 함께 둔다
+    const isArrived = (d: SavedDate) =>
+      !d.baseDate || d.targetDate < todayStr;
     return {
       active: dates
         .filter((d) => !isArrived(d))
@@ -224,45 +234,44 @@ export function DatesListScreen() {
     },
   ];
 
-  const setForm = useGoalFormStore((state) => state.setForm);
-  const setMenu = useGoalMenuStore((state) => state.setMenu);
-
   const openAdd = () =>
-    setForm({
-      goal: null,
-      onSave: ({ title, baseDate, targetDate }) =>
-        add(title, baseDate, targetDate),
-    });
+    useSheetStore.setState({ form: { goal: null, onSave: add } });
 
   const handleGoalPress = useCallback(
     (item: SavedDate) => {
       const confirmDelete = () =>
-        Alert.alert("목표 삭제", `'${item.title}'을 삭제할까요?`, [
-          { text: "취소", style: "cancel" },
-          {
-            text: "삭제",
-            style: "destructive",
-            onPress: () =>
-              remove(item.id).catch(() =>
-                Alert.alert(
-                  "삭제 실패",
-                  "목표를 삭제하지 못했습니다. 다시 시도해주세요.",
+        Alert.alert(
+          "목표를 삭제할까요?",
+          `${item.title}\n삭제하면 되돌릴 수 없어요.`,
+          [
+            { text: "취소", style: "cancel" },
+            {
+              text: "삭제",
+              style: "destructive",
+              onPress: () =>
+                remove(item.id).catch(() =>
+                  Alert.alert(
+                    "목표를 삭제하지 못했어요",
+                    "잠시 뒤에 다시 시도해 주세요.",
+                  ),
                 ),
-              ),
-          },
-        ]);
-      setMenu({
-        goal: item,
-        onEdit: () =>
-          setForm({
-            goal: item,
-            onSave: ({ title, baseDate, targetDate }) =>
-              update(item.id, title, baseDate, targetDate),
-          }),
-        onDelete: confirmDelete,
+            },
+          ],
+          // 안드로이드의 뒤로 가기로 닫히게 한다
+          { cancelable: true },
+        );
+      useSheetStore.setState({
+        menu: {
+          goal: item,
+          onEdit: () =>
+            useSheetStore.setState({
+              form: { goal: item, onSave: (input) => update(item.id, input) },
+            }),
+          onDelete: confirmDelete,
+        },
       });
     },
-    [setMenu, setForm, update, remove],
+    [update, remove],
   );
 
   const renderItem = ({
@@ -296,14 +305,16 @@ export function DatesListScreen() {
   const renderSectionHeader = ({ section }: { section: GoalSection }) => {
     if (section.key === "active") {
       if (active.length > 0) return null;
+      let kind: EmptyKind = arrived.length > 0 ? "arrived" : "none";
+      if (loadFailed) kind = "failed";
       return (
         <EmptyGoalPath
           width={width}
           date={sceneDate}
           color={fieldColor}
           skyColor={skyColor}
-          hasArrived={arrived.length > 0}
-          onAdd={openAdd}
+          kind={kind}
+          onPress={loadFailed ? reload : openAdd}
         />
       );
     }
@@ -336,8 +347,9 @@ export function DatesListScreen() {
   const listFooter = (
     <>
       {hiddenCount > 0 && (
-        <TouchableOpacity
-          style={styles.moreBtn}
+        <Pressable
+          unstable_pressDelay={LIST_PRESS_DELAY}
+          style={({ pressed }) => [styles.moreBtn, pressed && styles.pressed]}
           onPress={() => setShowsAllArrived((shows) => !shows)}
           accessibilityRole="button"
           accessibilityState={{ expanded: showsAllArrived }}
@@ -350,7 +362,7 @@ export function DatesListScreen() {
             size={16}
             color={theme.goalInk}
           />
-        </TouchableOpacity>
+        </Pressable>
       )}
       <View
         style={styles.scenery}
@@ -391,6 +403,7 @@ export function DatesListScreen() {
           )}
         </View>
         <TouchableOpacity
+          activeOpacity={PRESSED_OPACITY}
           style={styles.addBtn}
           onPress={openAdd}
           accessibilityRole="button"
@@ -401,7 +414,10 @@ export function DatesListScreen() {
       </View>
 
       {loading ? (
-        <SkeletonGoalList skyColor={skyColor} />
+        // 곧 앞 언덕 뒤에 보일 하늘을 먼저 칠해 색이 번쩍이지 않게 한다
+        <View
+          style={{ height: HERO_HILL.ridgeTop, backgroundColor: skyColor }}
+        />
       ) : (
         <View style={styles.list}>
           <SectionList

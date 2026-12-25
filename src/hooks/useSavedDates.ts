@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { SavedDate } from "../types";
-import { scheduleGoalReminder, cancelGoalReminder, rescheduleAllReminders } from "../utils/notifications";
-import { updateFillitWidgets } from "../widgets/widget-task-handler";
+import type { GoalInput, SavedDate } from "../types";
+import { rescheduleAllReminders } from "../utils/notifications";
 import { readSavedDates, writeSavedDates } from "../utils/savedDatesStorage";
 
 function generateId(): string {
@@ -11,6 +10,7 @@ function generateId(): string {
 export function useSavedDates() {
   const [dates, setDates] = useState<SavedDate[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   // 저장소에서 읽은 목록. 아직 읽지 못했으면 null
   const datesRef = useRef<SavedDate[] | null>(null);
 
@@ -19,16 +19,18 @@ export function useSavedDates() {
     const saved = datesRef.current ?? (await readSavedDates());
     // 읽는 동안 다른 저장이 끝났으면 그쪽이 더 새 목록이다
     datesRef.current ??= saved;
+    setDates(datesRef.current);
+    setLoadFailed(false);
     return datesRef.current;
   }, []);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
-      const saved = await readCurrent();
-      setDates(saved);
-      rescheduleAllReminders(saved).catch(() => {});
+      await readCurrent();
     } catch {
-      setDates(datesRef.current ?? []);
+      // 읽는 동안 다른 저장이 끝났으면 목록은 이미 있다
+      setLoadFailed(datesRef.current === null);
     } finally {
       setLoading(false);
     }
@@ -38,49 +40,37 @@ export function useSavedDates() {
     load();
   }, [load]);
 
-  const add = useCallback(async (title: string, baseDate: string, targetDate: string) => {
-    const newItem: SavedDate = { id: generateId(), title, baseDate, targetDate };
-    let next: SavedDate[];
-    try {
-      next = [...(await readCurrent()), newItem];
+  const save = useCallback(
+    async (change: (current: SavedDate[]) => SavedDate[]) => {
+      const next = change(await readCurrent());
       await writeSavedDates(next);
-    } catch {
-      throw new Error("목표를 저장하지 못했습니다.");
-    }
-    datesRef.current = next;
-    setDates(next);
-    scheduleGoalReminder(newItem).catch(() => {});
-  }, [readCurrent]);
+      datesRef.current = next;
+      setDates(next);
+      // 알림을 못 걸어도 목표는 저장됐다. 앱을 켤 때 다시 건다
+      rescheduleAllReminders(next).catch(() => {});
+    },
+    [readCurrent],
+  );
 
-  const update = useCallback(async (id: string, title: string, baseDate: string, targetDate: string) => {
-    let next: SavedDate[];
-    try {
-      next = (await readCurrent()).map((d) =>
-        d.id === id ? { ...d, title, baseDate, targetDate } : d
-      );
-      await writeSavedDates(next);
-    } catch {
-      throw new Error("목표를 수정하지 못했습니다.");
-    }
-    datesRef.current = next;
-    setDates(next);
-    scheduleGoalReminder({ id, title, baseDate, targetDate }).catch(() => {});
-    updateFillitWidgets().catch(() => {});
-  }, [readCurrent]);
+  const add = useCallback(
+    (input: GoalInput) =>
+      save((current) => [...current, { id: generateId(), ...input }]),
+    [save],
+  );
 
-  const remove = useCallback(async (id: string) => {
-    let next: SavedDate[];
-    try {
-      next = (await readCurrent()).filter((d) => d.id !== id);
-      await writeSavedDates(next);
-    } catch {
-      throw new Error("목표를 삭제하지 못했습니다.");
-    }
-    datesRef.current = next;
-    setDates(next);
-    cancelGoalReminder(id).catch(() => {});
-    updateFillitWidgets().catch(() => {});
-  }, [readCurrent]);
+  const update = useCallback(
+    (id: string, input: GoalInput) =>
+      save((current) =>
+        current.map((goal) => (goal.id === id ? { ...goal, ...input } : goal)),
+      ),
+    [save],
+  );
 
-  return { dates, loading, add, update, remove };
+  const remove = useCallback(
+    (id: string) =>
+      save((current) => current.filter((goal) => goal.id !== id)),
+    [save],
+  );
+
+  return { dates, loading, loadFailed, reload: load, add, update, remove };
 }

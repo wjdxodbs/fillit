@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { SkiaPictureView } from "@shopify/react-native-skia";
+import { LIST_PRESS_DELAY, PRESSED_OPACITY } from "../../constants/press";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
 import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTheme } from "../../stores/themeStore";
@@ -46,6 +47,9 @@ const createStyles = (theme: Theme) =>
       fontWeight: "500",
       color: theme.goalSubInk,
     },
+    pressed: {
+      opacity: PRESSED_OPACITY,
+    },
     menuIcon: {
       position: "absolute",
       right: 0,
@@ -64,7 +68,7 @@ type ArrivedGoalItemProps = {
   onPress: (item: SavedDate) => void;
 };
 
-/** 목표일이 지난 목표. 들판에 깃발로 남는다. */
+/** 목표일이 지난 목표. 들판에 깃발로 남는다. 날짜가 깨진 목표도 지울 수 있게 여기에 둔다 */
 export const ArrivedGoalItem = React.memo(function ArrivedGoalItem({
   item,
   todayStr,
@@ -75,16 +79,20 @@ export const ArrivedGoalItem = React.memo(function ArrivedGoalItem({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const month = parseDateStr(item.targetDate).month;
   const picture = useMemo(() => createBadgePicture(month, date), [month, date]);
-  const dateLabel = `${formatNearDate(item.targetDate, todayStr)} 완료`;
+  const dateLabel =
+    item.baseDate && item.targetDate
+      ? `${formatNearDate(item.targetDate, todayStr)} 도착`
+      : "날짜를 확인할 수 없어요";
 
   return (
     <View style={styles.card}>
       <Pressable
-        style={styles.row}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
         onPress={() => onPress(item)}
+        unstable_pressDelay={LIST_PRESS_DELAY}
         accessibilityRole="button"
         accessibilityLabel={`${item.title}, ${dateLabel}`}
-        accessibilityHint="기간 보기, 삭제"
+        accessibilityHint="기간을 보고 삭제해요"
       >
         <View style={styles.badge} pointerEvents="none">
           <SkiaPictureView style={StyleSheet.absoluteFill} picture={picture} />

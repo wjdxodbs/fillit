@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AccessibilityInfo,
   Alert,
   Keyboard,
   Pressable,
@@ -19,27 +20,28 @@ import {
   DEEP_SOIL_COLORS,
   FLAG_COLOR,
   SIGN_COLORS,
-  SOIL_BUTTON_COLORS,
   SOIL_INK_COLORS,
+  tintNight,
 } from "../../constants/gardenPalette";
-import type { DateField } from "../../hooks/goals/useDatePickerState";
-import { useGoalForm } from "../../hooks/goals/useGoalForm";
+import { PRESSED_OPACITY } from "../../constants/press";
+import { CALENDAR_WEEKS } from "../../hooks/goals/useCalendarGrid";
+import { useGoalForm, type DateField } from "../../hooks/goals/useGoalForm";
 import { useBottomSheet } from "../../hooks/useBottomSheet";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
 import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTodayStr } from "../../hooks/useTodayStr";
-import { useGoalFormStore, type GoalInput } from "../../stores/goalFormStore";
+import { useSheetStore } from "../../stores/sheetStore";
 import { useTheme } from "../../stores/themeStore";
-import type { SavedDate } from "../../types";
+import type { GoalInput, SavedDate } from "../../types";
 import {
   formatNearDate,
   fromDateStr,
-  getDaysBetween,
   parseDateStr,
 } from "../../utils/dateUtils";
+import { getGoalProgress } from "../../utils/goalProgress";
+import { offerNotifications } from "../../utils/notifications";
 import { getYearProgress } from "../../utils/yearProgress";
 import { BottomSheet } from "../common/BottomSheet";
-import { tintNight } from "../home/garden/island";
 import { HillBackdrop } from "./HillBackdrop";
 import { SimpleCalendar } from "./SimpleCalendar";
 import { BUTTON_DEPTH, SoilButton } from "./SoilButton";
@@ -47,36 +49,41 @@ import {
   HERO_HILL,
   createHillPicture,
   getSkyColor,
-  type HillStatus,
 } from "./scene/hills";
 
 const TITLE_MAX_LENGTH = 30;
+const TITLE_EXAMPLE = "예: 토익 900점 넘기";
 const PLACEHOLDER_COLOR = "#c9ae8c";
 
 /** 하늘, 여백, 달력의 크기. ridgeTop은 창의 위에서 땅까지의 높이다 */
 const ROOMY = { ridgeTop: 136, contentTop: 20, gap: 10, rowHeight: 40 };
 const COMPACT = { ridgeTop: 86, contentTop: 13, gap: 7, rowHeight: 33 };
-/** 시스템 영역을 뺀 창의 높이. 제목이 두 줄이면 한 줄만큼 더 커진다 */
-const ROOMY_HEIGHT = 745;
-const COMPACT_HEIGHT = 592;
+/** 목표 이름이 두 줄일 때 시스템 영역을 뺀 창의 높이 */
+const ROOMY_HEIGHT = 699;
+const COMPACT_HEIGHT = 566;
+
+const BOX_PADDING = 13;
+const BOX_BORDER = 1.5;
+/** 날짜 칸에서 가장 긴 "2026년 12월 25일"의 폭. 폰의 글씨 크기가 기본일 때다 */
+const DATE_TEXT_WIDTH = 123;
 
 const MISSING_LABELS = {
   title: "이름을 적어 주세요",
-  base: "출발할 날을 골라 주세요",
-  target: "도착할 날을 골라 주세요",
+  target: "목표일을 골라 주세요",
 };
+
+const closeForm = () => useSheetStore.setState({ form: null });
 
 type AddEditGoalModalProps = {
   goal: SavedDate | null;
   onSave: (input: GoalInput) => Promise<void>;
 };
 
-/** 목표를 추가하고 고치는 창. 도착일을 고르면 풍경에 깃발이 서고 달력의 밭이 찬다 */
+/** 목표를 추가하고 고치는 창. 목표일을 고르면 풍경에 깃발이 서고 달력의 밭이 찬다 */
 export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
-  const setOpenForm = useGoalFormStore((state) => state.setForm);
   const titleRef = useRef<TextInput>(null);
-  const { close, ...sheet } = useBottomSheet(
-    useCallback(() => setOpenForm(null), [setOpenForm]),
+  const { close, headingRef, ...sheet } = useBottomSheet(
+    closeForm,
     // 올라오는 중에 키보드를 띄우면 움직임이 끊긴다
     useCallback(() => {
       if (!goal) titleRef.current?.focus();
@@ -85,15 +92,20 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
   const { theme, isDark } = useTheme();
   const { width, height } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
+  const { fontScale: systemFontScale } = useWindowDimensions();
   const fontScale = Math.min(
-    Math.max(useWindowDimensions().fontScale, 1),
+    Math.max(systemFontScale, 1),
     SHEET_MAX_FONT_SCALE,
   );
+  const lineStyle =
+    systemFontScale > SHEET_MAX_FONT_SCALE && styles.naturalLine;
+  // TextInput은 lineHeight를 undefined로 덮으면 글자가 보이지 않아, 필요할 때만 넣는다
+  const inputLineStyle =
+    systemFontScale <= SHEET_MAX_FONT_SCALE && styles.inputLine;
   const todayStr = useTodayStr();
   const form = useGoalForm(goal, todayStr);
-  const { title, baseDate, targetDate, field, missing, daysToTarget } = form;
+  const { title, baseDate, targetDate, field, missing } = form;
   const [isTitleFocused, setTitleFocused] = useState(!goal);
-  const [isSaving, setSaving] = useState(false);
   /** 저장하거나 닫히는 동안에는 다른 동작을 받지 않는다 */
   const lockedRef = useRef(false);
 
@@ -109,7 +121,9 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
   const isCompact = availableHeight < ROOMY_HEIGHT * fontScale;
   const size = isCompact ? COMPACT : ROOMY;
   // 작은 화면에서도 남는 높이만큼 날짜를 누르기 쉽게 키운다
-  const spareRowHeight = Math.floor((availableHeight - COMPACT_HEIGHT) / 6);
+  const spareRowHeight = Math.floor(
+    (availableHeight - COMPACT_HEIGHT * fontScale) / CALENDAR_WEEKS,
+  );
   const rowHeight = isCompact
     ? Math.min(
         Math.max(COMPACT.rowHeight + spareRowHeight, COMPACT.rowHeight),
@@ -117,23 +131,26 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
       )
     : ROOMY.rowHeight;
 
+  // 칸보다 넓어진 글씨를 줄이는 일을 시스템에 맡기면 키우기 전보다 작아진다. 들어가는 만큼만 키운다
+  const dateBoxWidth = (width - HOME_SIDE_MARGIN * 2 - size.gap) / 2;
+  const dateFontScale = Math.min(
+    Math.max(
+      (dateBoxWidth - (BOX_PADDING + BOX_BORDER) * 2) / DATE_TEXT_WIDTH,
+      1,
+    ),
+    SHEET_MAX_FONT_SCALE,
+  );
+
   const soilTop = tintNight(DEEP_SOIL_COLORS.top, isDark);
   const soilBottom = tintNight(DEEP_SOIL_COLORS.bottom, isDark);
   const lineColor = tintNight("#c29a70", isDark);
-  const soilButton = {
-    face: tintNight(SOIL_BUTTON_COLORS.face, isDark),
-    shade: tintNight(SOIL_BUTTON_COLORS.shade, isDark),
-  };
 
-  const isStarted = baseDate !== "" && baseDate <= todayStr;
-  let status: HillStatus = "waiting";
-  if (targetDate === todayStr) status = "today";
-  else if (targetDate && isStarted) status = "walking";
-  const ratio =
-    status === "walking"
-      ? getDaysBetween(baseDate, todayStr) / getDaysBetween(baseDate, targetDate)
-      : 0;
   const hasTarget = targetDate !== "";
+  const progress = hasTarget
+    ? getGoalProgress(baseDate, targetDate, todayStr)
+    : null;
+  const status = progress?.status ?? "waiting";
+  const ratio = progress ? progress.elapsedDays / progress.totalDays : 0;
   const month = hasTarget ? parseDateStr(targetDate).month : 0;
 
   const date = useMemo(
@@ -179,10 +196,16 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
       finish();
       return;
     }
-    Alert.alert("쓰던 내용을 지울까요?", "저장하지 않은 내용은 사라집니다.", [
-      { text: "계속 쓰기", style: "cancel" },
-      { text: "지우고 닫기", style: "destructive", onPress: finish },
-    ]);
+    Alert.alert(
+      "저장하지 않고 닫을까요?",
+      "쓰던 내용이 사라져요.",
+      [
+        { text: "계속 쓰기", style: "cancel" },
+        { text: "저장 안 하고 닫기", style: "destructive", onPress: finish },
+      ],
+      // 안드로이드의 뒤로 가기로 닫히게 한다
+      { cancelable: true },
+    );
   };
   // 잘못 눌러 쓰던 내용을 잃지 않게 한다
   const handleBackdropPress = () => {
@@ -195,14 +218,25 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
     Keyboard.dismiss();
     form.openField(next);
   };
-  const { selectDate, selectTarget } = form;
+  const { selectDate, toggleMonths } = form;
   const handleSelectDate = useCallback(
     (dateStr: string) => {
       Keyboard.dismiss();
       selectDate(dateStr);
+      // 목표일이 비워지는 것은 화면에만 나타나므로 스크린 리더에 알린다
+      if (field === "base" && targetDate && targetDate <= dateStr) {
+        AccessibilityInfo.announceForAccessibility(
+          "목표일은 시작일보다 뒤여야 해요. 다시 골라 주세요",
+        );
+      }
     },
-    [selectDate],
+    [selectDate, field, targetDate],
   );
+  const handleToggleMonths = useCallback(() => {
+    // 키보드가 열두 달을 가린다
+    Keyboard.dismiss();
+    toggleMonths();
+  }, [toggleMonths]);
   const handleMissingPress = () => {
     if (missing === "title") titleRef.current?.focus();
     else if (missing) openField(missing);
@@ -214,7 +248,6 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
   const handleSave = async () => {
     if (lockedRef.current) return;
     lockedRef.current = true;
-    setSaving(true);
     Keyboard.dismiss();
     try {
       // 이름은 한 줄이다. 붙여 넣은 줄바꿈은 띄어쓰기로 바꾼다
@@ -223,16 +256,16 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
         baseDate,
         targetDate,
       });
-      // 닫히는 동안 또 저장되지 않게 잠근 채로 닫는다
-      close();
     } catch {
       lockedRef.current = false;
-      setSaving(false);
       Alert.alert(
-        "저장 실패",
-        "목표를 저장하지 못했습니다. 다시 시도해주세요.",
+        "목표를 저장하지 못했어요",
+        "쓴 내용은 그대로 있어요. 잠시 뒤에 다시 저장해 주세요.",
       );
+      return;
     }
+    // 닫히는 동안 또 저장되지 않게 잠근 채로 닫는다
+    close(offerNotifications);
   };
 
   const renderDateBox = (box: DateField, label: string, dateStr: string) => {
@@ -243,25 +276,26 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
         onPress={() => openField(box)}
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${value}`}
-        accessibilityHint="달력에서 고릅니다"
+        accessibilityHint="달력에서 골라요"
         accessibilityState={{ selected: field === box }}
-        style={[
+        style={({ pressed }) => [
           styles.box,
           styles.dateBox,
           isCompact && styles.compactBox,
           { borderColor: lineColor },
           isActive && styles.activeBox,
+          pressed && styles.pressed,
         ]}
       >
         <Text
-          style={[styles.boxLabel, isActive && styles.activeLabel]}
+          style={[styles.boxLabel, lineStyle, isActive && styles.activeLabel]}
           maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
         >
           {label}
         </Text>
         <Text
-          style={[styles.dateText, !dateStr && styles.placeholder]}
-          maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+          style={[styles.dateText, lineStyle, !dateStr && styles.placeholder]}
+          maxFontSizeMultiplier={dateFontScale}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.75}
@@ -273,7 +307,7 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
   };
 
   const heading = goal ? "목표 수정" : "새 목표";
-  const saveLabel = goal ? "저장" : "깃발 세우기";
+  const saveLabel = goal ? "저장" : "목표 세우기";
 
   return (
     <BottomSheet
@@ -301,20 +335,14 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
 
         <View style={[styles.header, isCompact && styles.compactHeader]}>
           <Text
+            ref={headingRef}
             accessibilityRole="header"
             maxFontSizeMultiplier={MAX_FONT_SCALE}
             style={[styles.heading, { color: theme.homeInk }]}
           >
             {heading}
           </Text>
-          {daysToTarget !== null && (
-            <DaysLabel
-              days={daysToTarget}
-              isStarted={isStarted}
-              isEditing={goal !== null}
-              color={theme.homeInk}
-            />
-          )}
+          <DaysLabel progress={progress} color={theme.homeInk} />
         </View>
 
         <View
@@ -338,86 +366,71 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
           >
             <View style={styles.titleLabels}>
               <Text
-                style={[styles.boxLabel, isTitleFocused && styles.activeLabel]}
+                style={[
+                  styles.boxLabel,
+                  lineStyle,
+                  isTitleFocused && styles.activeLabel,
+                ]}
                 maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
               >
                 목표 이름
               </Text>
               <Text
-                style={styles.boxLabel}
+                style={[styles.boxLabel, lineStyle]}
                 maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
                 accessibilityLabel={`${TITLE_MAX_LENGTH}자 중 ${title.length}자`}
               >
                 {title.length}/{TITLE_MAX_LENGTH}
               </Text>
             </View>
-            <TextInput
-              ref={titleRef}
-              style={styles.titleInput}
-              value={title}
-              onChangeText={form.setTitle}
-              onFocus={() => setTitleFocused(true)}
-              onBlur={() => setTitleFocused(false)}
-              onSubmitEditing={handleTitleSubmit}
-              submitBehavior="blurAndSubmit"
-              returnKeyType="done"
-              multiline
-              scrollEnabled={false}
-              maxLength={TITLE_MAX_LENGTH}
-              maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-              placeholder="예: 토익 900점 넘기"
-              placeholderTextColor={PLACEHOLDER_COLOR}
-              selectionColor={FLAG_COLOR}
-              accessibilityLabel="목표 이름"
-            />
+            <View>
+              {/* 안드로이드의 placeholder는 lineHeight를 따르지 않아, 쓰기 시작하면 글자가 내려간다 */}
+              {title === "" && (
+                <Text
+                  style={[
+                    styles.titleInput,
+                    inputLineStyle,
+                    styles.placeholder,
+                    styles.titleExample,
+                  ]}
+                  maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                  numberOfLines={1}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no"
+                >
+                  {TITLE_EXAMPLE}
+                </Text>
+              )}
+              <TextInput
+                ref={titleRef}
+                style={[styles.titleInput, inputLineStyle]}
+                value={title}
+                onChangeText={form.setTitle}
+                onFocus={() => setTitleFocused(true)}
+                onBlur={() => setTitleFocused(false)}
+                onSubmitEditing={handleTitleSubmit}
+                submitBehavior="blurAndSubmit"
+                returnKeyType="done"
+                multiline
+                scrollEnabled={false}
+                maxLength={TITLE_MAX_LENGTH}
+                maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                selectionColor={FLAG_COLOR}
+                accessibilityLabel="목표 이름"
+                accessibilityHint={title === "" ? TITLE_EXAMPLE : undefined}
+              />
+            </View>
           </Pressable>
 
           <View style={[styles.row, { gap: size.gap }]}>
-            {renderDateBox("base", "출발", baseDate)}
-            {renderDateBox("target", "도착", targetDate)}
-          </View>
-
-          <View style={[styles.row, styles.quickRow]}>
-            {field === "base" ? (
-              <Text
-                style={styles.hint}
-                maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-              >
-                출발할 날을 눌러 주세요
-              </Text>
-            ) : (
-              form.quickTargets.map(({ label, dateStr }) => (
-                <Pressable
-                  key={label}
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    selectTarget(dateStr);
-                  }}
-                  hitSlop={{ top: 6, bottom: 6 }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${label} 도착`}
-                  accessibilityState={{ selected: dateStr === targetDate }}
-                  style={({ pressed }) => [
-                    styles.quick,
-                    dateStr === targetDate && styles.selectedQuick,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text
-                    style={styles.quickText}
-                    maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-                    numberOfLines={1}
-                  >
-                    {label}
-                  </Text>
-                </Pressable>
-              ))
-            )}
+            {renderDateBox("base", "시작일", baseDate)}
+            {renderDateBox("target", "목표일", targetDate)}
           </View>
 
           <SimpleCalendar
             year={form.viewYear}
             month={form.viewMonth}
+            showsMonths={form.showsMonths}
             minDate={form.minDate}
             maxDate={form.maxDate}
             baseDate={baseDate}
@@ -427,6 +440,8 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
             date={date}
             onSelectDate={handleSelectDate}
             onMoveMonth={form.moveMonth}
+            onToggleMonths={handleToggleMonths}
+            onSelectMonth={form.selectMonth}
           />
         </View>
       </ScrollView>
@@ -443,7 +458,6 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
       >
         <SoilButton
           label="취소"
-          {...soilButton}
           ink={SOIL_INK_COLORS.sub}
           style={styles.cancel}
           onPress={requestClose}
@@ -452,7 +466,11 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
           <Pressable
             onPress={handleMissingPress}
             accessibilityRole="button"
-            style={[styles.missing, { borderColor: lineColor }]}
+            style={({ pressed }) => [
+              styles.missing,
+              { borderColor: lineColor },
+              pressed && styles.pressed,
+            ]}
           >
             <Text
               style={styles.missingText}
@@ -470,7 +488,6 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
             iconColor={FLAG_COLOR}
             label={saveLabel}
             {...SIGN_COLORS}
-            isBusy={isSaving}
             onPress={handleSave}
           />
         )}
@@ -480,33 +497,31 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
 }
 
 type DaysLabelProps = {
-  days: number;
-  isStarted: boolean;
-  isEditing: boolean;
+  /** 목표일을 고르기 전에는 null */
+  progress: ReturnType<typeof getGoalProgress> | null;
   color: string;
 };
 
-/** 제목 옆의 남은 날. 고치는 중에는 목록과 같은 말을 쓴다 */
-function DaysLabel({ days, isStarted, isEditing, color }: DaysLabelProps) {
-  const number = (
-    <Text style={styles.days}>
-      {isStarted && isEditing && days === 0 ? "오늘" : days}
-    </Text>
-  );
-  let unit = " 일 뒤 도착";
-  if (isStarted && isEditing) unit = days === 0 ? "" : " 일 남음";
+/** 제목 옆의 남은 날. 시작 전이면 메뉴처럼 시작일과 목표일을 모두 센 기간이다. 고르기 전에도 자리를 지켜야 고를 때 제목이 움직이지 않는다 */
+function DaysLabel({ progress, color }: DaysLabelProps) {
+  const isHidden = progress === null;
+  const isWaiting = progress?.status === "waiting";
+  const isToday = progress?.status === "today";
+  const days = isWaiting ? progress.totalDays : progress?.daysToTarget;
   return (
     <Text
-      style={[styles.daysUnit, { color }]}
+      style={[styles.daysUnit, { color }, isHidden && styles.hidden]}
+      accessibilityElementsHidden={isHidden}
+      importantForAccessibility={isHidden ? "no" : "auto"}
       maxFontSizeMultiplier={MAX_FONT_SCALE}
       numberOfLines={1}
       adjustsFontSizeToFit
       minimumFontScale={0.6}
       accessibilityLiveRegion="polite"
     >
-      {!isStarted && "출발하고 "}
-      {number}
-      {unit}
+      {isWaiting && "총 "}
+      <Text style={styles.days}>{isToday ? "오늘" : (days ?? 0)}</Text>
+      {!isToday && (isWaiting ? " 일" : " 일 남음")}
     </Text>
   );
 }
@@ -546,6 +561,12 @@ const styles = StyleSheet.create({
     fontFamily: JUA_FONT,
     includeFontPadding: false,
   },
+  hidden: {
+    opacity: 0,
+  },
+  pressed: {
+    opacity: PRESSED_OPACITY,
+  },
   content: {
     paddingHorizontal: HOME_SIDE_MARGIN,
   },
@@ -556,8 +577,8 @@ const styles = StyleSheet.create({
     minHeight: 58,
     paddingTop: 8,
     paddingBottom: 7,
-    paddingHorizontal: 13,
-    borderWidth: 1.5,
+    paddingHorizontal: BOX_PADDING,
+    borderWidth: BOX_BORDER,
     borderRadius: 13,
     backgroundColor: "rgba(20,8,0,0.38)",
   },
@@ -585,16 +606,22 @@ const styles = StyleSheet.create({
   },
   titleLabels: {
     flexDirection: "row",
+    alignItems: "baseline",
     justifyContent: "space-between",
   },
   titleInput: {
     padding: 0,
     fontSize: 16,
-    lineHeight: 22,
     fontFamily: JUA_FONT,
     includeFontPadding: false,
     textAlignVertical: "top",
     color: SOIL_INK_COLORS.main,
+  },
+  inputLine: {
+    lineHeight: 22,
+  },
+  titleExample: {
+    position: "absolute",
   },
   dateText: {
     fontSize: 16,
@@ -603,42 +630,12 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
     color: SOIL_INK_COLORS.main,
   },
+  // 안드로이드의 lineHeight는 글씨 크기 한도를 모르고 계속 커진다
+  naturalLine: {
+    lineHeight: undefined,
+  },
   placeholder: {
     color: PLACEHOLDER_COLOR,
-  },
-  quickRow: {
-    minHeight: 36,
-    alignItems: "center",
-    gap: 8,
-  },
-  quick: {
-    flex: 1,
-    minHeight: 36,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: "rgba(255,236,208,0)",
-    backgroundColor: "rgba(255,236,208,0.13)",
-  },
-  selectedQuick: {
-    borderColor: SOIL_INK_COLORS.main,
-  },
-  quickText: {
-    fontSize: 14,
-    fontFamily: JUA_FONT,
-    includeFontPadding: false,
-    color: SOIL_INK_COLORS.main,
-  },
-  hint: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 14,
-    fontWeight: "500",
-    color: SOIL_INK_COLORS.sub,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   actions: {
     gap: 12,

@@ -8,13 +8,14 @@ import {
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { MAX_FONT_SCALE } from "../../constants/fontScale";
 import { RED_INK_COLOR } from "../../constants/gardenPalette";
-import { useGoalProgress } from "../../hooks/goals/useGoalProgress";
+import { LIST_PRESS_DELAY, PRESSED_OPACITY } from "../../constants/press";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
 import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTheme } from "../../stores/themeStore";
 import type { Theme } from "../../theme";
 import type { SavedDate } from "../../types";
 import { formatNearDate, parseDateStr } from "../../utils/dateUtils";
+import { getGoalProgress } from "../../utils/goalProgress";
 import { HillBackdrop } from "./HillBackdrop";
 import {
   createHillPicture,
@@ -102,6 +103,9 @@ const createStyles = (theme: Theme, ridgeTop: number) =>
       includeFontPadding: false,
       color: theme.goalInk,
     },
+    pressed: {
+      opacity: PRESSED_OPACITY,
+    },
     menuIcon: {
       position: "absolute",
       // 글자의 첫 줄과 나란히 둔다
@@ -149,7 +153,7 @@ export const GoalListItem = React.memo(function GoalListItem({
     daysToTarget,
     daysToStart,
     status,
-  } = useGoalProgress(item.baseDate, item.targetDate, todayStr);
+  } = getGoalProgress(item.baseDate, item.targetDate, todayStr);
 
   const month = parseDateStr(item.targetDate).month;
   const ratio = elapsedDays / totalDays;
@@ -170,7 +174,7 @@ export const GoalListItem = React.memo(function GoalListItem({
     waiting: `시작 전, ${daysToStart}일 뒤 시작, ${targetLabel}`,
     walking: `${daysToTarget}일 남음, ${targetLabel}, 기간의 ${progressPercent}% 지남`,
     today: "오늘이 목표일",
-    arrived: `${targetLabel}, 완료`,
+    arrived: `${targetLabel}, 도착`,
   }[status];
 
   return (
@@ -183,49 +187,62 @@ export const GoalListItem = React.memo(function GoalListItem({
       />
       <Pressable
         onPress={() => onPress(item)}
+        unstable_pressDelay={LIST_PRESS_DELAY}
         accessibilityRole="button"
         accessibilityLabel={`${item.title}, ${spokenState}`}
-        accessibilityHint="기간 보기, 수정, 삭제"
+        accessibilityHint="기간을 보고 수정하거나 삭제해요"
       >
-        <View style={[styles.pill, pill, { top: ridgeTop + pill.top }]}>
-          {status === "waiting" ? (
-            <Text style={styles.pillLabel} maxFontSizeMultiplier={1}>
-              시작 전
-            </Text>
-          ) : (
-            <Text style={styles.pillPercent} maxFontSizeMultiplier={1}>
-              {progressPercent}%
-            </Text>
-          )}
-        </View>
-        <View style={styles.content}>
-          <Text style={styles.title} numberOfLines={2}>
-            {item.title}
-          </Text>
-          <View style={styles.details}>
-            <Text style={styles.date}>{targetLabel}</Text>
-            <View style={styles.remaining}>
-              <Text
-                style={[styles.number, status === "today" && styles.todayText]}
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-              >
-                {status === "today"
-                  ? "오늘"
-                  : status === "waiting"
-                    ? daysToStart
-                    : daysToTarget}
-              </Text>
-              {status !== "today" && (
-                <Text style={styles.unit}>
-                  {status === "waiting" ? "일 뒤 시작" : "일 남음"}
+        {({ pressed }) => (
+          <>
+            <View style={[styles.pill, pill, { top: ridgeTop + pill.top }]}>
+              {status === "waiting" ? (
+                <Text style={styles.pillLabel} maxFontSizeMultiplier={1}>
+                  시작 전
+                </Text>
+              ) : (
+                <Text style={styles.pillPercent} maxFontSizeMultiplier={1}>
+                  {progressPercent}%
                 </Text>
               )}
             </View>
-          </View>
-        </View>
-        <View style={styles.menuIcon}>
-          <Ionicons name="ellipsis-vertical" size={18} color={theme.goalInk} />
-        </View>
+            {/* 말풍선은 꼬리가 그림에 있어 함께 흐려지지 않으므로 그대로 둔다 */}
+            <View style={[styles.content, pressed && styles.pressed]}>
+              <Text style={styles.title} numberOfLines={2}>
+                {item.title}
+              </Text>
+              <View style={styles.details}>
+                <Text style={styles.date}>{targetLabel}</Text>
+                <View style={styles.remaining}>
+                  <Text
+                    style={[
+                      styles.number,
+                      status === "today" && styles.todayText,
+                    ]}
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                  >
+                    {status === "today"
+                      ? "오늘"
+                      : status === "waiting"
+                        ? daysToStart
+                        : daysToTarget}
+                  </Text>
+                  {status !== "today" && (
+                    <Text style={styles.unit}>
+                      {status === "waiting" ? "일 뒤 시작" : "일 남음"}
+                    </Text>
+                  )}
+                </View>
+              </View>
+            </View>
+            <View style={[styles.menuIcon, pressed && styles.pressed]}>
+              <Ionicons
+                name="ellipsis-vertical"
+                size={18}
+                color={theme.goalInk}
+              />
+            </View>
+          </>
+        )}
       </Pressable>
     </View>
   );

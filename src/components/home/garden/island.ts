@@ -9,7 +9,7 @@ import {
   GRASS_RAMP,
   GRASS_SHADE_COLOR,
   GRAVEL_COLOR,
-  NIGHT_COLOR,
+  NIGHT_TINT,
   RED_INK_COLOR,
   SIGN_COLORS,
   SOIL_COLOR,
@@ -19,6 +19,7 @@ import {
 } from "../../../constants/gardenPalette";
 import type { MonthSpan } from "../../../utils/yearProgress";
 import {
+  FRAME_WIDTH,
   bake,
   createBrush,
   drawAt,
@@ -28,13 +29,9 @@ import {
   type Layer,
   type PixelGrid,
   type Point,
-  type Tint,
 } from "./brush";
 import { MONTH_PLANTS } from "./plants";
 import { clamp, seededRandom } from "./random";
-
-/** 시안의 기준 폭. 섬의 모든 좌표는 이 폭을 기준으로 한다 */
-export const FRAME_WIDTH = 360;
 
 // 섬 좌표: 한 달은 8칸 x 4줄, 가로 석 달 x 세로 네 계절
 const PLOT_COLUMNS = 8;
@@ -52,13 +49,6 @@ const ORIGIN_Y = 303;
 
 const SOIL_HEIGHT = 1.2;
 const TODAY_HEIGHT = 17;
-export const NIGHT_TINT: Tint = { color: NIGHT_COLOR, amount: 0.18 };
-/** 땅의 그림과 이어지는 RN 뷰의 색. 밤에는 그림과 같은 만큼 어둡게 한다 */
-export const tintNight = (color: string, isDark: boolean) =>
-  isDark ? mixColor(color, NIGHT_TINT.color, NIGHT_TINT.amount) : color;
-/** 하루가 한 칸인 밭의 작물 색. 밤에도 구분되게 땅보다 덜 어둡게 한다 */
-export const tintNightCrop = (color: string, isDark: boolean) =>
-  isDark ? mixColor(color, NIGHT_TINT.color, NIGHT_TINT.amount * 0.35) : color;
 
 // 연출 시간(초): 달이 차례로 솟은 뒤 오늘 칸이 솟고 깃발이 선다
 const MONTHS_STAGGER = 0.95;

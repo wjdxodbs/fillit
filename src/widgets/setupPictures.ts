@@ -1,6 +1,7 @@
 import type { SkPicture } from "@shopify/react-native-skia";
 import {
   CROP_COLORS,
+  NIGHT_TINT,
   SOIL_TILE_COLOR,
   TODAY_COLOR,
 } from "../constants/gardenPalette";
@@ -21,7 +22,6 @@ import {
   getTurf,
   hillY,
 } from "../components/home/garden/ground";
-import { NIGHT_TINT } from "../components/home/garden/island";
 import { drawSeasonTree } from "../components/home/garden/plants";
 
 /** 땅 위에 나무와 집이 서는 높이 */
@@ -36,12 +36,16 @@ export const createSetupSkyPicture = (
 ): SkPicture =>
   record((b) => {
     drawSunOrMoon(b, 0.84 * width, 46, date.isDark);
-    // 홈에서 흩날리는 높이(270부터)를 옮긴다
-    b.canvas.translate(0, -270);
-    drawParticles(b, { left: 0, width }, date.yearRatio, 0, date.isDark);
+    drawParticles(
+      b,
+      { left: 0, top: 0, width },
+      date.yearRatio,
+      0,
+      date.isDark,
+    );
   });
 
-/** 고르는 화면의 하늘과 흙 사이에 놓이는 땅. 흙은 비어 있다 */
+/** 하늘과 흙 사이에 놓이는 땅. 위젯을 고르는 화면과 앱 정보 창이 함께 쓴다. 흙은 비어 있다 */
 export const createSetupGroundPicture = (
   width: number,
   date: SceneDate,

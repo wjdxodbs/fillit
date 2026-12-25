@@ -190,3 +190,12 @@ export function rampColor(ramp: ColorRamp, progress: number): string {
   const [to, toColor] = ramp[next];
   return mixColor(fromColor, toColor, (progress - from) / (to - from));
 }
+
+/** 밤에 땅과 그 위의 그림에 섞는 색 */
+export const NIGHT_TINT = { color: NIGHT_COLOR, amount: 0.18 };
+/** 땅의 그림과 이어지는 RN 뷰의 색. 밤에는 그림과 같은 만큼 어둡게 한다 */
+export const tintNight = (color: string, isDark: boolean) =>
+  isDark ? mixColor(color, NIGHT_TINT.color, NIGHT_TINT.amount) : color;
+/** 하루가 한 칸인 밭의 작물 색. 밤에도 구분되게 땅보다 덜 어둡게 한다 */
+export const tintNightCrop = (color: string, isDark: boolean) =>
+  isDark ? mixColor(color, NIGHT_TINT.color, NIGHT_TINT.amount * 0.35) : color;

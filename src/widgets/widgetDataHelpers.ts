@@ -1,4 +1,4 @@
-import { getGoalProgress } from "../hooks/goals/useGoalProgress";
+import { getGoalProgress } from "../utils/goalProgress";
 import type { SavedDate } from "../types";
 import { formatNearDate } from "../utils/dateUtils";
 import type { YearProgress } from "../utils/yearProgress";
@@ -68,7 +68,7 @@ export function getGoalWidgetData(goal: SavedDate, todayStr: string) {
     walking: { detail: until, number: String(daysToTarget), unit: "일 남음" },
     today: { detail: until, number: "오늘" },
     arrived: {
-      detail: `${targetLabel} 완료 · ${totalDays}일을 걸었어요`,
+      detail: `${targetLabel} · ${totalDays}일을 걸었어요`,
       number: "도착",
     },
   }[status];
@@ -76,7 +76,7 @@ export function getGoalWidgetData(goal: SavedDate, todayStr: string) {
     waiting: `${daysToStart}일 뒤 시작, ${until}`,
     walking: `${daysToTarget}일 남음, ${until}, 기간의 ${progressPercent}% 지남`,
     today: "오늘이 목표일",
-    arrived: `${targetLabel} 완료`,
+    arrived: `${targetLabel} 도착`,
   }[status];
   return {
     isBroken: false,

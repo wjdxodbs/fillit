@@ -1,16 +1,10 @@
-import { useState, useCallback, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AppState } from "react-native";
-import { useFocusEffect } from "@react-navigation/native";
 import { toDateStr } from "../utils/dateUtils";
 
-/** 오늘 날짜 문자열(YYYY-MM-DD). 포커스될 때, 앱으로 돌아올 때, 자정에 갱신한다. */
+/** 오늘 날짜 문자열(YYYY-MM-DD). 앱으로 돌아올 때와 자정에 갱신한다. */
 export function useTodayStr(): string {
   const [todayStr, setTodayStr] = useState(() => toDateStr(new Date()));
-  useFocusEffect(
-    useCallback(() => {
-      setTodayStr(toDateStr(new Date()));
-    }, [])
-  );
   useEffect(() => {
     let midnightTimer: ReturnType<typeof setTimeout>;
     const refresh = () => {
