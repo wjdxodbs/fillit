@@ -4,6 +4,7 @@ paths:
   - "plugins/**"
   - "app.config.js"
   - "/index.ts"
+  - "src/AppContent.tsx"
   - "src/hooks/useLightSystemButtons.ts"
   - "src/navigation/GroundTabBar.tsx"
   - "src/navigation/RootTabNavigator.tsx"
@@ -17,36 +18,39 @@ paths:
 
 - [FillitGrassWidget.tsx](../../src/widgets/FillitGrassWidget.tsx): `YearWidget`(하루가 한 칸인 밭)과 `GoalWidget`(여행자가 있는 언덕). SVG 그림 하나 위에 `TextWidget` 글자를 얹고, 누르기와 스크린 리더 문장은 그림이 받는다.
 - [widgetPictures.ts](../../src/widgets/widgetPictures.ts): 위젯 크기에 맞는 배치와 SVG 그림. 앱의 그림 코드를 `svgBrush.ts`로 그대로 쓴다([drawing.md](drawing.md)).
-- [widgetDataHelpers.ts](../../src/widgets/widgetDataHelpers.ts): `findWidgetGoal`과, 위젯과 고르는 화면의 글자.
+- [widgetDataHelpers.ts](../../src/widgets/widgetDataHelpers.ts): `findWidgetGoal`, 그리고 위젯과 위젯 설정 화면에 쓰는 글자.
 - 낮은 위젯은 배치가 단순해진다.
   - 올해: 달 숫자를 뺀다.
   - 목표: 여행자가 걷는 길만 남는다. 한 줄이 아주 낮으면 그림을 줄여, 글자 크기 설정이 커도 식물과 깃발이 글자 아래에 있게 한다.
+- 글자 크기는 `FillitGrassWidget.tsx`에 있다. 바꾸면 `widgetPictures.ts`의 글자 자리(`GOAL_TEXT_HEIGHT`, `LOW_TEXT_BOTTOM`, `MONTH_LABEL_HEIGHT`, `soilTop`)도 맞춘다. 제목과 설명만 폰의 글자 크기 설정을 `MAX_FONT_SCALE`까지 따르고, 나머지 글자는 고정이다.
+- 올해 위젯의 눈과 꽃잎은 글자 사이의 빈 하늘에만 날린다. 글자 크기나 문구를 바꾸면 `getYearSkyGap`의 폭도 맞춘다. 아니면 숫자에 겹쳐 98.3이 98:3처럼 보인다.
 - 글꼴은 앱과 같은 역할로 나누되, 위젯 글자에는 글꼴 파일 이름 `Jua-Regular`를 쓴다. `react-native-android-widget` 플러그인이 이 파일을 네이티브 앱에 복사한다.
-- 위젯은 앱의 테마가 아니라 폰의 다크 설정을 따른다. 두 그림을 Android가 스스로 바꾸기 때문이다.
+- 위젯은 앱의 테마가 아니라 폰의 다크 설정을 따른다. 라이트와 다크 그림을 함께 넘기면 Android가 폰의 설정에 맞는 것을 보여주기 때문이다.
 
 ## 위젯 크기와 이름 (`app.config.js`)
 
-- `minWidth`: 홈 화면의 칸을 모두 합친 너비보다 넓으면 위젯이 선택 목록에 나오지 않는다.
+- `minWidth`: 홈 화면의 칸을 모두 합친 너비보다 넓으면 위젯이 런처의 위젯 선택 목록에 나오지 않는다.
 - 위젯은 4x2(`FillitGrass`)와 4x1(`FillitGrassLow`) 두 개이고, 크기를 바꿀 수 없다(`resizeMode: "none"`). 갤럭시(One UI)에서는 `maxResizeHeight`를 정해도 세 줄까지 늘어났고, 세 줄이면 빈 흙이나 하늘만 늘어난다.
 - 두 위젯은 그리는 코드가 같다. 배치는 이름이 아니라 높이로 고른다.
-- 위젯 이름은 `app.config.js`, `widget-task-handler.tsx`, `MidnightWidgetUpdateReceiver.kt`에 있다. 하나라도 빠지면 그 위젯은 그려지지 않거나 자정에 바뀌지 않는다. 이름을 바꾸면 이미 놓인 위젯이 홈 화면에서 사라진다.
-- `minHeight`: 4x1은 가로 홈 화면의 한 줄(약 63dp)보다 낮아야 한 줄로 놓인다. 4x2의 80dp는 가로 줄로 재도 두 줄이 되는 값이다. 세 줄이 될 만큼 높이면 런처가 `targetCellHeight`를 버리고 세 줄로 놓을 수 있고, 더 낮추면 칸 수를 읽지 않는 Android 11 이하에서 한 줄로 놓일 수 있다.
-- 선택 목록의 그림은 `assets/widget-preview.png`와 `assets/widget-preview-low.png`(`previewImage`)다.
-- 이미 있는 `android/` 폴더에는 `prebuild --clean`으로만 위젯 이름이 바뀐다. 라이브러리의 플러그인이 이미 있는 receiver를 건너뛴다.
+- 위젯 이름(`name`)은 `app.config.js`, `widget-task-handler.tsx`, `MidnightWidgetUpdateReceiver.kt`에 있다. 하나라도 빠지면 그 위젯은 그려지지 않거나 자정에 바뀌지 않는다. 이름을 바꾸면 이미 놓인 위젯이 홈 화면에서 사라진다.
+- `minHeight`: 4x1은 가로 홈 화면의 한 줄(약 63dp)보다 낮아야 한 줄로 놓인다. 4x2의 80dp는 가로 홈 화면의 줄 높이로 재도 두 줄이 되는 값이다. 세 줄이 될 만큼 높이면 런처가 `targetCellHeight`를 버리고 세 줄로 놓을 수 있고, 더 낮추면 칸 수를 읽지 않는 Android 11 이하에서 한 줄로 놓일 수 있다.
+- 위젯 선택 목록의 그림은 `assets/widget-preview.png`와 `assets/widget-preview-low.png`(`previewImage`)다. 글자까지 든 그림 파일이므로 위젯의 모습을 바꾸면 새로 만든다.
+- 이미 있는 `android/` 폴더에서는 `prebuild --clean`을 해야 선택 목록에 보이는 이름(`label`)이 바뀌고, 없앤 위젯이 빠진다. 라이브러리의 플러그인은 `name`이 같은 receiver가 있으면 건너뛰고, 없앤 위젯의 receiver는 지우지 않는다.
 
 ## 위젯을 다시 그리는 때
 
 - [widget-task-handler.tsx](../../src/widgets/widget-task-handler.tsx)의 `renderFillitWidget(info, goals)`는 `{ light, dark }`를 돌려준다.
-- `updateFillitWidgets()`는 날짜, 글자 크기 설정, 목표 중 하나가 바뀌었으면 놓인 위젯을 모두 다시 그린다. `AppContent`가 앱을 떠날 때 부른다. 켤 때나 쓰는 동안 그리면 화면이 늦어진다.
+- `updateFillitWidgets()`는 날짜, 글자 크기 설정, 목표 중 하나가 바뀌었으면 놓인 위젯을 모두 다시 그린다. `AppContent`가 앱을 떠날 때 부른다. 켤 때나 쓰는 동안 그리면 화면이 늦어진다. 앱을 켜고 처음 떠날 때는 바뀐 것이 없어도 그린다.
+- `widgetTaskHandler`에서는 넘겨받은 크기와 `renderWidget`을 쓰지 말고 `requestWidgetUpdateById`로 그린다. 넘겨받은 크기는 일이 접수된 때의 것이라, 그사이 크기가 바뀌면 그림이 틀보다 좁아진다.
 - 위젯마다 `widget_config_<id>`에 무엇을 보여줄지 저장한다([widget-config.ts](../../src/widgets/widget-config.ts)). 목표는 id만 저장하고, 제목과 날짜는 늘 `saved_dates`에서 읽는다. 목표가 지워진 위젯은 올해를 보여준다.
 
-## 위젯을 고르는 화면
+## 위젯 설정 화면
 
 올해나 목표를 고르는 [WidgetConfigurationScreen.tsx](../../src/widgets/WidgetConfigurationScreen.tsx)다. 놓인 위젯을 다시 설정할 때도 열린다. 동작은 `useWidgetConfiguration.ts`, 그림은 `setupPictures.ts`에 있고, `AppInfoSheet`도 이 그림의 땅을 쓴다.
 
 - `App` 밖의 별도 activity에서 돈다. `SafeAreaProvider`와 `useJuaFont`를 따로 두어야 하고, React Navigation의 훅을 쓰면 앱이 강제 종료된다.
 - 뒤로 가기를 직접 처리한다. 아니면 뒤에 켜져 있는 앱이 받는다.
-- 위젯은 `requestWidgetUpdateById`로 그린다. 화면이 받는 `renderWidget` prop을 쓰지 말 것. 설치된 버전에서는 `{ light, dark }`를 그리지 못한다.
+- 위젯은 `requestWidgetUpdateById`로 그린다. 화면이 받는 `renderWidget` prop을 쓰지 말 것. 설치된 버전(0.20.1)에서는 무엇을 넘겨도 그려지지 않는다.
 
 ## 위젯 누르기와 딥링크
 
@@ -62,12 +66,12 @@ paths:
 - 글자 크기나 창 크기가 바뀌어도 화면을 유지한다(`configChanges`).
   - 글자 크기를 바꾸면 React Native가 옛 크기로 글자를 재서 앱을 다시 켤 때까지 글자가 잘린다. 이 설정은 잘리는 범위를 다시 그린 글자로 줄일 뿐이다.
   - 화면 밀도(density)는 일부러 뺐다. Skia가 앱을 다시 켤 때까지 옛 밀도를 쓴다.
-- 위젯을 고르는 화면을 세로로 고정하고, 앱이 그려지기 전의 배경색과 확인 창의 버튼 색을 정한다.
+- 위젯 설정 화면을 세로로 고정하고, 앱이 그려지기 전의 배경색과 확인 창의 버튼 색을 정한다.
 
 지킬 것:
 
 - `plugins`의 맨 앞에 둔다. 뒤에 적은 플러그인이 먼저 실행되고, 이 플러그인은 그것들이 넣은 내용을 고친다.
-- 고칠 자리를 찾지 못하면 prebuild를 멈춘다. 조용히 넘어가게 바꾸지 말 것.
+- 이 플러그인은 고칠 자리를 찾지 못하면 오류를 던져 prebuild를 멈춘다. 오류 없이 넘어가게 바꾸지 말 것.
 - 딥링크(`scheme`)와 권한은 플러그인이 아니라 `app.config.js`에 둔다. 템플릿이 넣는 권한 중 막은 것도 거기에 있다.
 - `SCHEDULE_EXACT_ALARM`은 목표 알림과 자정 갱신이 함께 쓰니 지우지 말 것.
 
@@ -81,7 +85,7 @@ paths:
 
 ## 시스템 버튼 색
 
-- `GroundTabBar`와 위젯을 고르는 화면은 [useLightSystemButtons](../../src/hooks/useLightSystemButtons.ts)로 버튼을 늘 밝게 한다. 흙이 두 테마에서 모두 어둡기 때문이다.
+- `GroundTabBar`와 위젯 설정 화면은 [useLightSystemButtons](../../src/hooks/useLightSystemButtons.ts)로 버튼을 늘 밝게 한다. 흙이 두 테마에서 모두 어둡기 때문이다.
 - Android 10 이상에서만 한다. 그 아래에서는 시스템이 바를 직접 칠한다.
 - 시스템 테마가 바뀌면 Android가 색을 되돌리므로 effect가 `useColorScheme()`에도 의존한다.
 - `app.config.js`의 `androidNavigationBar.enforceContrast: false`는 Android가 3버튼 뒤에 까는 어두운 막을 없앤다. 네이티브 설정이다.

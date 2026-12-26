@@ -26,10 +26,11 @@ Skia 그림을 넣거나 고칠 때는 [drawing.md](drawing.md)의 "Skia" 절을
 목표(`SavedDate`)는 [useSavedDates.ts](../../src/hooks/useSavedDates.ts)로만 바꾼다. AsyncStorage 읽기와 쓰기는 [savedDatesStorage.ts](../../src/utils/savedDatesStorage.ts)가 맡고, 키는 `saved_dates`다.
 
 - 읽기 실패: `loadFailed`로 알린다. 목록을 읽지 못한 채 저장하면 기존 목표가 지워지므로, 바꾸기 전에 저장소를 다시 읽고 그것도 실패하면 저장하지 않는다.
-- 깨진 데이터: 읽기 실패와 다르다. `saved_dates.backup.*` 키에 복사해 두고 빈 목록으로 읽는다. 그래서 알림이 취소되고, 다음 저장이 원래 데이터를 덮어쓴다.
-- 없는 날짜(13월 등)는 빈 문자열로 읽는다. 목록은 그런 목표를 도착한 목표와 함께 둔다.
+- 깨진 데이터(JSON이 아니거나 배열이 아님): 읽기 실패와 다르다. `saved_dates.backup.*` 키에 복사해 두고 빈 목록으로 읽는다. 그래서 알림이 취소되고, 다음 저장이 원래 데이터를 덮어쓴다.
+- 없는 날짜(13월 등)는 빈 문자열로 읽는다. 백업하지 않으므로 다음에 저장할 때 원래 값이 사라진다. 목록은 그런 목표를 도착한 목표와 함께 둔다.
 - `date` 필드 하나만 있는 옛 데이터는 `baseDate`와 `targetDate`로 옮겨 읽는다.
-- `useSavedDates`는 부를 때마다 목록을 따로 가진다. 시트에서 부르지 말고, `DatesListScreen`이 저장 함수를 넘긴다.
+- `useSavedDates`는 부를 때마다 목록을 따로 가지고, 저장할 때 그 목록 전체를 쓴다. 두 곳에서 저장하면 옛 목록이 덮어써 목표가 사라질 수 있다. 그래서 저장은 `DatesListScreen`에서만 하고, 시트에는 저장 함수를 넘긴다. `writeSavedDates`를 직접 부르지 말 것. 위젯 설정 화면은 읽기만 한다.
+- 목표에 필드를 더하면 `src/types/index.ts`의 `SavedDate`, `savedDatesStorage.ts`의 `migrateSavedDates`, `useGoalForm`(초기값과 `isDirty`), `AddEditGoalModal`의 `handleSave`를 함께 고친다. `migrateSavedDates`에 없는 필드는 읽을 때 오류 없이 빠지고, 다음에 저장할 때 지워진다.
 
 ## 알림
 
@@ -37,7 +38,9 @@ Skia 그림을 넣거나 고칠 때는 [drawing.md](drawing.md)의 "Skia" 절을
 
 - 예약은 목표가 바뀔 때마다 `useSavedDates`가, 앱을 켤 때마다 `AppContent`가 전체를 다시 건다. 앱을 강제로 멈추면 예약이 지워지기 때문이다.
 - 켤 때는 아직 허용되지 않았고 `canAskAgain`이 true일 때만 권한을 묻는다. 이미 허용했거나 더 물을 수 없을 때 요청하면 Android가 보이지 않는 권한 화면을 띄워, 켤 때마다 앱이 잠깐 멈춘다.
-- 그 뒤에는 앱 정보 시트에서 켠다. `offerNotifications`는 목표를 저장한 뒤 알림이 꺼져 있으면 한 번만 알리고, 거기서도 켤 수 있다.
+- 더 물을 수 없게 된 뒤에는 앱 정보 시트에서 켠다. `offerNotifications`는 목표를 저장했을 때 알림이 꺼져 있으면 안내 창을 한 번만 띄우고, 그 창에서도 켤 수 있다.
+- 사용자가 직접 켤 때(`showNotificationSettings`)는 `canAskAgain`이 false여도 먼저 권한을 요청한다. 권한 창이 뜰 수 있기 때문이다.
+- 알림 id는 목표 id 뒤에 `_d1`이나 `_dday`를 붙인다. 알림을 더하면 새 접미사를 `REMINDER_ID_SUFFIX`에도 넣는다. 빠지면 알림을 눌러도 목표 목록이 열리지 않고, 목표를 지워도 예약이 남는다.
 - 정확한 알람(`SCHEDULE_EXACT_ALARM`)을 켜 달라고 묻는 코드를 넣지 말 것. 일부러 묻지 않는다. 꺼져 있으면 알림이 9시와 10시 사이에 오고, Doze에서는 더 늦는다.
 
 ## 앱을 켤 때와 떠날 때 (`AppContent`)
@@ -48,15 +51,15 @@ Skia 그림을 넣거나 고칠 때는 [drawing.md](drawing.md)의 "Skia" 절을
 ## 목표 화면 (`DatesListScreen`)
 
 - 스택 헤더를 숨기고(`DatesStackScreen`), 그날의 하늘과 같은 색의 헤더(`목표`, 개수, `+`)를 위에 고정해 직접 그린다.
-- 목록은 `SectionList` 안에서 이어지는 풍경 하나다. 진행 중인 목표마다 언덕 하나(`GoalListItem`)에서 여행자가 깃발로 걷고, 목표일이 가까운 것부터 놓는다.
+- 목록은 `SectionList` 안에서 이어지는 풍경 하나다. 진행 중인 목표마다 언덕 하나(`GoalListItem`)에서 여행자가 깃발을 향해 걷고, 목표일이 가까운 것부터 놓는다.
 - 글자는 모든 언덕에서 같다. 첫 언덕만 그림이 더 크고 위에 하늘이 있다.
 - 마지막 언덕은 도착한 목표(`ArrivedGoalItem`)가 있는 들판으로 이어진다. 최근 것부터 3개를 보여주고 나머지는 `N개 더 보기`로 연다. 남는 높이는 나무와 작물로 채운다.
 - `EmptyGoalPath`는 진행 중인 목표가 없을 때(목표가 없거나 모두 도착)와 목표를 읽지 못했을 때 나온다. 읽는 동안에는 하늘과 들판의 색만 칠한다.
 - 목표를 누르면 `GoalItemMenu`가 열린다. `⋮`는 같은 버튼 안의 아이콘일 뿐이다. `+`와 `수정`은 `AddEditGoalModal`을 연다.
 - 목록은 땅 바로 위에서 배경색으로 흐려져, 카드가 집과 깃발 뒤로 지나가지 않는다.
-- `GoalListItem`은 메모한 줄이다. RN 뷰가 언덕 색을 칠하고, 투명한 Skia 띠가 능선, 작물, 여행자, 깃발을 그리고, 그 위에 RN 글자를 얹는다. 줄마다 능선 뒤에 앞 언덕의 아래쪽 색을 칠해 이음새가 보이지 않는다.
-- [HillBackdrop.tsx](../../src/components/goals/HillBackdrop.tsx)은 글자 뒤의 언덕 색, 그라데이션, 그림이다. `GoalListItem`, `GoalItemMenu`, `AddEditGoalModal`이 함께 쓴다.
-- [SoilButton.tsx](../../src/components/goals/SoilButton.tsx)은 목표 시트와 위젯을 고르는 화면의 두꺼운 버튼이다.
+- `GoalListItem`은 `React.memo`로 감싼 줄이다. RN 뷰가 언덕 색을 칠하고, 투명한 Skia 띠가 능선, 작물, 여행자, 깃발을 그리고, 그 위에 RN 글자를 얹는다. 줄마다 능선 뒤에 앞 언덕의 아래쪽 색을 칠해 이음새가 보이지 않는다.
+- [HillBackdrop.tsx](../../src/components/goals/HillBackdrop.tsx)는 글자 뒤의 언덕 색, 그라데이션, 그림이다. `GoalListItem`, `GoalItemMenu`, `AddEditGoalModal`이 함께 쓴다.
+- [SoilButton.tsx](../../src/components/goals/SoilButton.tsx)는 목표 시트와 위젯 설정 화면의 두꺼운 버튼이다.
 
 ## 시트 공통
 
@@ -69,6 +72,7 @@ Skia 그림을 넣거나 고칠 때는 [drawing.md](drawing.md)의 "Skia" 절을
   - Android가 화면을 새로 만들 때(언어나 디스플레이 크기 설정 변경)는 `AddEditGoalModal`까지 모두 닫는다. 남겨 두면 옛 화면의 목록에 저장하고, 그다음 저장이 그 목표를 지운다.
 - 틀은 [BottomSheet.tsx](../../src/components/common/BottomSheet.tsx)이고, [useBottomSheet.ts](../../src/hooks/useBottomSheet.ts)의 값을 그대로 펼쳐 넘긴다. 시트는 열려 있는 동안만 마운트되고, 이 훅이 높이를 재서 그만큼 올리고 내린다.
 - 배경은 시트가 다 올라온 뒤에만 눌린다. 목표를 빠르게 두 번 눌러도 시트가 닫히지 않게 한다.
+- 닫으면서 다른 일을 할 때는 `close`를 쓴다. 다음 시트는 `if (close())`로 바로 열고, 확인 창은 `close(콜백)`으로 다 닫힌 뒤에 띄운다. 이미 닫히는 중이면 `close`가 false를 돌려준다. 확인하지 않으면 빠르게 누른 두 동작이 모두 실행된다.
 - 제목에 `headingRef`를 단다. 시트가 다 올라오면 스크린 리더가 그리로 옮겨 간다.
 
 ## 목표 메뉴 (`GoalItemMenu`)
@@ -77,21 +81,21 @@ Skia 그림을 넣거나 고칠 때는 [drawing.md](drawing.md)의 "Skia" 절을
 
 - 날짜가 비었거나 깨진 목표도 열려야 한다. 그래야 지울 수 있다. 이때는 제목과 `삭제`만 보여준다.
 - 깨진 날짜로 `getHillColors`를 부르지 말 것. 달이 `NaN`이면 오류를 던진다.
-- 시트 위에 누를 자리가 남지 않으면 밭을 뺀다. 수정할 때마다 목표일을 더 미룰 수 있어 목표의 길이에는 한도가 없다.
+- 시트가 높아져, 그 위로 눌러서 닫을 배경이 남지 않으면 밭을 뺀다. 수정할 때마다 목표일을 더 미룰 수 있어 목표의 길이에는 한도가 없다.
 
 ## 추가/수정 시트 (`AddEditGoalModal`)
 
 위에 언덕이 있고, 흙 속에 이름, 시작일, 목표일 칸과 달력이 있다. 컴포넌트 이름에 `Modal`이 있지만 RN의 `Modal`은 쓰지 않는다.
 
-- 달력은 늘 열려 있어 달력 때문에 시트의 높이가 바뀌지 않는다. 키보드는 달력과 버튼만 가리므로 키보드를 피하는 처리를 넣지 말 것.
+- 달력은 늘 열려 있어 달력 때문에 시트의 높이가 바뀌지 않는다. 키보드는 달력과 버튼만 가리므로 키보드를 피하는 처리를 넣지 말 것. 입력 칸을 더하면 달력 위에 두고, 시트의 크기를 고르는 `ROOMY_HEIGHT`와 `COMPACT_HEIGHT`를 다시 잰다.
 - 낮은 화면에서는 크기를 줄이고, 그래도 넘치면 버튼 위쪽 전체가 스크롤된다.
-- 날짜 규칙과 달력이 보여줄 값은 [useGoalForm](../../src/hooks/goals/useGoalForm.ts)이 정한다. 목표일은 내일부터이면서 시작일보다 뒤여야 하고, 오늘부터 3년 뒤까지다. 시작일은 1년 전까지 고를 수 있다. 목표에 이미 있는 날짜는 이 범위를 벗어나도 그대로 둘 수 있다. 다만 시트를 연 채 자정을 넘겨 목표일이 지나면 다시 고르게 한다.
+- 날짜 규칙과 달력이 보여줄 값은 [useGoalForm](../../src/hooks/goals/useGoalForm.ts)이 정한다. 목표일은 내일 이후이면서 시작일보다 뒤여야 하고, 오늘부터 3년 뒤까지 고를 수 있다. 시작일은 1년 전까지 고를 수 있다. 목표에 이미 있는 날짜는 이 범위를 벗어나도 그대로 둘 수 있다. 다만 시트를 연 채 자정을 넘기면, 새로 고른 목표일은 오늘이 됐을 때, 원래 목표일은 지났을 때 다시 고르게 한다.
 
 달력([SimpleCalendar.tsx](../../src/components/goals/SimpleCalendar.tsx)):
 
 - 하루가 흙 한 칸이다. 시작일과 목표일은 크림색이고, 그 사이의 날은 목표일이 있는 달의 작물 색이다.
 - 연월을 누르면 열두 달이 나오고, 그동안 화살표는 한 해씩 옮긴다. 날짜의 자리를 그대로 두어 시트의 높이가 바뀌지 않는다.
-- 날짜는 `YYYY-MM-DD` 문자열로 넘긴다. 그래야 이름을 쓰는 동안 `React.memo`가 통한다.
+- 날짜는 `YYYY-MM-DD` 문자열로 넘긴다. 그래야 이름을 쓰는 동안 `React.memo`가 통한다. 함께 넘기는 `date`와 콜백도 `useMemo`와 `useCallback`으로 유지한다.
 - 한 달의 주는 `useCalendarGrid`가 만든다.
 
 ## 앱 정보 시트 (`AppInfoSheet`)
