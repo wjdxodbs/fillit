@@ -25,17 +25,13 @@ import {
 import { useBottomSheet } from "../../hooks/useBottomSheet";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
 import { JUA_FONT } from "../../hooks/useJuaFont";
+import { useSceneDate } from "../../hooks/useSceneDate";
 import { useTodayStr } from "../../hooks/useTodayStr";
 import { useSheetStore } from "../../stores/sheetStore";
 import { useTheme } from "../../stores/themeStore";
 import type { SavedDate } from "../../types";
-import {
-  formatNearDate,
-  fromDateStr,
-  parseDateStr,
-} from "../../utils/dateUtils";
+import { formatNearDate, parseDateStr } from "../../utils/dateUtils";
 import { getGoalProgress } from "../../utils/goalProgress";
-import { getYearProgress } from "../../utils/yearProgress";
 import { BottomSheet } from "../common/BottomSheet";
 import { StaticPicture } from "../common/StaticPicture";
 import { HillBackdrop } from "./HillBackdrop";
@@ -136,13 +132,7 @@ export function GoalItemMenu({ goal, onEdit, onDelete }: GoalItemMenuProps) {
   const isArrived = status === "arrived";
   const month = parseDateStr(targetDate).month;
   const ratio = isArrived ? 1 : elapsedDays / totalDays;
-  const date = useMemo(
-    () => ({
-      yearRatio: getYearProgress(fromDateStr(todayStr)).ratio,
-      isDark,
-    }),
-    [todayStr, isDark],
-  );
+  const date = useSceneDate(todayStr, isDark);
   const picture = useMemo(
     () =>
       createHillPicture({

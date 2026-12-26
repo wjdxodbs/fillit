@@ -26,15 +26,14 @@ import { LIST_PRESS_DELAY, PRESSED_OPACITY } from "../../constants/press";
 import { useBottomSheet } from "../../hooks/useBottomSheet";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
 import { JUA_FONT } from "../../hooks/useJuaFont";
+import { useSceneDate } from "../../hooks/useSceneDate";
 import { useTodayStr } from "../../hooks/useTodayStr";
 import { useSheetStore } from "../../stores/sheetStore";
 import { useTheme } from "../../stores/themeStore";
-import { fromDateStr } from "../../utils/dateUtils";
 import {
   areNotificationsOn,
   showNotificationSettings,
 } from "../../utils/notifications";
-import { getYearProgress } from "../../utils/yearProgress";
 import {
   SETUP_HEADROOM,
   SETUP_TURF_HEIGHT,
@@ -131,13 +130,7 @@ export function AppInfoSheet() {
   const { width, height } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const todayStr = useTodayStr();
-  const date = useMemo(
-    () => ({
-      yearRatio: getYearProgress(fromDateStr(todayStr)).ratio,
-      isDark,
-    }),
-    [todayStr, isDark],
-  );
+  const date = useSceneDate(todayStr, isDark);
   const groundPicture = useMemo(
     () => createSetupGroundPicture(width, date),
     [width, date],

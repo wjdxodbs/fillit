@@ -29,18 +29,14 @@ import { useGoalForm, type DateField } from "../../hooks/goals/useGoalForm";
 import { useBottomSheet } from "../../hooks/useBottomSheet";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
 import { JUA_FONT } from "../../hooks/useJuaFont";
+import { useSceneDate } from "../../hooks/useSceneDate";
 import { useTodayStr } from "../../hooks/useTodayStr";
 import { useSheetStore } from "../../stores/sheetStore";
 import { useTheme } from "../../stores/themeStore";
 import type { GoalInput, SavedDate } from "../../types";
-import {
-  formatNearDate,
-  fromDateStr,
-  parseDateStr,
-} from "../../utils/dateUtils";
+import { formatNearDate, parseDateStr } from "../../utils/dateUtils";
 import { getGoalProgress } from "../../utils/goalProgress";
 import { offerNotifications } from "../../utils/notifications";
-import { getYearProgress } from "../../utils/yearProgress";
 import { BottomSheet } from "../common/BottomSheet";
 import { HillBackdrop } from "./HillBackdrop";
 import { SimpleCalendar } from "./SimpleCalendar";
@@ -153,13 +149,7 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
   const ratio = progress ? progress.elapsedDays / progress.totalDays : 0;
   const month = hasTarget ? parseDateStr(targetDate).month : 0;
 
-  const date = useMemo(
-    () => ({
-      yearRatio: getYearProgress(fromDateStr(todayStr)).ratio,
-      isDark,
-    }),
-    [todayStr, isDark],
-  );
+  const date = useSceneDate(todayStr, isDark);
   const picture = useMemo(
     () =>
       createHillPicture({

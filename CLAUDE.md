@@ -79,6 +79,7 @@ npx expo prebuild --platform android --clean   # android/ 폴더를 다시 만�
 
 - [useTodayStr](src/hooks/useTodayStr.ts): 오늘 날짜 `YYYY-MM-DD`. 앱으로 돌아올 때와 자정에 바뀐다. 컴포넌트에서 `new Date()`로 오늘을 구하지 말고 이것을 쓴다.
 - [useJuaFont](src/hooks/useJuaFont.ts): 글꼴을 불러오고, 스타일에 쓸 `JUA_FONT`를 내보낸다. 먼저 그린 글자는 기본 글꼴로 남으므로 `AppContent`는 글꼴이 준비될 때까지 아무것도 그리지 않는다. 그동안은 스플래시가 덮는다.
+- [useSceneDate](src/hooks/useSceneDate.ts): 그림의 계절과 밤낮(`SceneDate`). 시트에서 그림을 그릴 때 쓴다.
 - [useReduceMotion](src/hooks/useReduceMotion.ts): 동작 줄이기 설정. 알기 전에는 `null`이다.
 - [dateUtils](src/utils/dateUtils.ts): `toDateStr`, `parseDateStr`, `fromDateStr`, `addDays`, `addMonths`(옮긴 달에 그 날짜가 없으면 말일로 한다), `getDaysBetween`(양 끝을 모두 센다), `formatNearDate`(올해면 연도를 뺀다).
 - `parseDateStr`의 `month`는 **0부터** 센다. `new Date(year, month, day)`에 그대로 넘긴다.
