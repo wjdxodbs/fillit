@@ -86,7 +86,7 @@ Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 event-target-shim
 Copyright (c) 2015 Toru Nagashima
 
-expo, expo-application, expo-asset, expo-constants, expo-font, expo-linear-gradient, expo-modules-core, expo-navigation-bar, expo-notifications, expo-splash-screen, expo-status-bar
+expo, expo-application, expo-asset, expo-constants, expo-file-system, expo-font, expo-keep-awake, expo-linear-gradient, expo-modules-core, expo-navigation-bar, expo-notifications, expo-splash-screen, expo-status-bar
 Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)
 
 fast-deep-equal
