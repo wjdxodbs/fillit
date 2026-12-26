@@ -40,14 +40,21 @@ export function useSavedDates() {
     load();
   }, [load]);
 
+  const lastSave = useRef<Promise<void>>(Promise.resolve());
+
   const save = useCallback(
-    async (change: (current: SavedDate[]) => SavedDate[]) => {
-      const next = change(await readCurrent());
-      await writeSavedDates(next);
-      datesRef.current = next;
-      setDates(next);
-      // 알림을 못 걸어도 목표는 저장됐다. 앱을 켤 때 다시 건다
-      rescheduleAllReminders(next).catch(() => {});
+    (change: (current: SavedDate[]) => SavedDate[]) => {
+      const run = async () => {
+        const next = change(await readCurrent());
+        await writeSavedDates(next);
+        datesRef.current = next;
+        setDates(next);
+        // 알림을 못 걸어도 목표는 저장됐다. 앱을 켤 때 다시 건다
+        rescheduleAllReminders(next).catch(() => {});
+      };
+      // 앞의 저장이 끝나기 전에 시작하면 옛 목록으로 덮어쓰므로 차례로 한다. 앞의 저장이 실패해도 이어서 한다
+      lastSave.current = lastSave.current.then(run, run);
+      return lastSave.current;
     },
     [readCurrent],
   );
