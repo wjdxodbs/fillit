@@ -31,7 +31,6 @@ npx expo prebuild --platform android --clean   # android/ 폴더를 다시 만�
 
 - `plugins/`나 `app.config.js`의 네이티브 설정을 바꿨으면 `prebuild --clean`을 먼저 실행한다. `npm run android`는 `android/`가 이미 있으면 옛 설정 그대로 빌드한다.
 - `prebuild --clean`은 `android/`를 지우고 새로 만들므로 그 안에서 직접 고친 내용은 사라진다.
-- `npm run ios`는 지금 설정으로는 되지 않는다. macOS가 필요하고, `app.config.js`에 `ios.bundleIdentifier`를 먼저 넣어야 한다.
 - USB로 연결한 Android 폰에는 `npm start` 터미널에서 `a`를 누르면 `adb reverse tcp:8081 tcp:8081`이 자동으로 걸린다. 케이블을 다시 꽂았으면 `a`를 다시 누르거나 이 명령을 직접 실행한다. 다만 Expo Go는 기본으로 PC의 LAN 주소로 접속하므로, 같은 Wi-Fi가 아니면 `npx expo start --localhost`로 켜고 `a`를 누른다.
 
 빌드 프로필(`eas.json`):
@@ -40,7 +39,6 @@ npx expo prebuild --platform android --clean   # android/ 폴더를 다시 만�
 | --- | --- | --- |
 | `preview` | APK | 폰에 설치해 확인 |
 | `production` | AAB | Play Store. 버전 코드는 EAS가 올린다 |
-| `development` | Dev Client | 지금은 쓰지 않는다. 쓰려면 `expo-dev-client`를 먼저 설치해야 한다 |
 
 ## 꼭 지킬 것
 
