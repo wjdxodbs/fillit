@@ -68,9 +68,6 @@ Copyright (c) 2015 Dmitry Ivanov
 color-string
 Copyright (c) 2011 Heather Arthur <fayearthur@gmail.com>
 
-decode-uri-component
-Copyright (c) 2017, Sam Verschueren <sam.verschueren@gmail.com> (github.com/SamVerschueren)
-
 define-data-property
 Copyright (c) 2023 Jordan Harband
 
@@ -91,9 +88,6 @@ Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)
 
 fast-deep-equal
 Copyright (c) 2017 Evgeny Poberezkin
-
-filter-obj, split-on-first
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 
 fmt
 Copyright (c) 2012 - present, Victor Zverovich and {fmt} contributors
@@ -158,9 +152,6 @@ Copyright (c) 2014 Forbes Lindesay
 punycode
 Copyright Mathias Bynens <https://mathiasbynens.be/>
 
-query-string
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (http://sindresorhus.com)
-
 react-freeze
 Copyright (c) 2021 Software Mansion
 
@@ -184,9 +175,6 @@ Copyright (c) 2015 Josh Junon
 
 stacktrace-parser
 Copyright (c) 2014-2019 Georg Tavonius
-
-strict-uri-encode
-Copyright (c) Kevin Martensson <kevinmartensson@gmail.com> (github.com/kevva)
 
 use-latest-callback
 Copyright (c) 2023 Satyajit Sahoo
