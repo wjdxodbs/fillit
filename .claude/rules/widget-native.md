@@ -55,7 +55,7 @@ paths:
 ## 위젯 누르기와 딥링크
 
 - `clickAction="OPEN_URI"`로 `fillit://` 주소를 연다. 목표 위젯은 목표 목록을 연다.
-- `linking` 설정에서 `DatesList`의 `alias`인 `DateDetail`을 지우지 말 것. 상세 화면을 없애기 전에 그려진 위젯이 이 주소를 연다.
+- `linking` 설정에서 `Dates`의 `alias`인 `DateDetail`을 지우지 말 것. 상세 화면을 없애기 전에 그려진 위젯이 이 주소를 연다.
 
 ## 네이티브 플러그인
 

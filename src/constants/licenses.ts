@@ -29,7 +29,7 @@ Copyright (c) 2015-present, Facebook, Inc.
 @react-native/assets-registry, @react-native/js-polyfills, @react-native/normalize-colors, @react-native/virtualized-lists, Hermes, metro-runtime, react, react-is, react-native, react-reconciler, Fresco, scheduler, use-sync-external-store
 Copyright (c) Meta Platforms, Inc. and affiliates.
 
-@react-navigation/bottom-tabs, @react-navigation/core, @react-navigation/elements, @react-navigation/native, @react-navigation/native-stack, @react-navigation/routers
+@react-navigation/bottom-tabs, @react-navigation/core, @react-navigation/elements, @react-navigation/native, @react-navigation/routers
 Copyright (c) 2017 React Navigation Contributors
 
 @shopify/react-native-skia

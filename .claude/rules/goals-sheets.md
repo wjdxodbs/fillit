@@ -2,7 +2,6 @@
 paths:
   - "src/AppContent.tsx"
   - "src/screens/DatesListScreen.tsx"
-  - "src/navigation/DatesStackScreen.tsx"
   - "src/components/goals/**"
   - "src/components/home/*Sheet.tsx"
   - "src/components/ThemeSelector.tsx"
@@ -50,7 +49,7 @@ Skia 그림을 넣거나 고칠 때는 [drawing.md](drawing.md)의 "Skia" 절을
 
 ## 목표 화면 (`DatesListScreen`)
 
-- 스택 헤더를 숨기고(`DatesStackScreen`), 그날의 하늘과 같은 색의 헤더(`목표`, 개수, `+`)를 위에 고정해 직접 그린다.
+- 그날의 하늘과 같은 색의 헤더(`목표`, 개수, `+`)를 위에 고정해 직접 그린다.
 - 목록은 `SectionList` 안에서 이어지는 풍경 하나다. 진행 중인 목표마다 언덕 하나(`GoalListItem`)에서 여행자가 깃발을 향해 걷고, 목표일이 가까운 것부터 놓는다.
 - 글자는 모든 언덕에서 같다. 첫 언덕만 그림이 더 크고 위에 하늘이 있다.
 - 마지막 언덕은 도착한 목표(`ArrivedGoalItem`)가 있는 들판으로 이어진다. 최근 것부터 3개를 보여주고 나머지는 `N개 더 보기`로 연다. 남는 높이는 나무와 작물로 채운다.
