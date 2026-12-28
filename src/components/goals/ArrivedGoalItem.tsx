@@ -9,6 +9,7 @@ import { useTheme } from "../../stores/themeStore";
 import type { Theme } from "../../theme";
 import type { SavedDate } from "../../types";
 import { formatNearDate, parseDateStr } from "../../utils/dateUtils";
+import { hasBrokenDates } from "../../utils/goalProgress";
 import { BADGE_SIZE, createBadgePicture, type SceneDate } from "./scene/hills";
 
 const createStyles = (theme: Theme) =>
@@ -79,10 +80,9 @@ export const ArrivedGoalItem = React.memo(function ArrivedGoalItem({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const month = parseDateStr(item.targetDate).month;
   const picture = useMemo(() => createBadgePicture(month, date), [month, date]);
-  const dateLabel =
-    item.baseDate && item.targetDate
-      ? `${formatNearDate(item.targetDate, todayStr)} 도착`
-      : "날짜를 확인할 수 없어요";
+  const dateLabel = hasBrokenDates(item)
+    ? "날짜를 확인할 수 없어요"
+    : `${formatNearDate(item.targetDate, todayStr)} 도착`;
 
   return (
     <View style={styles.card}>

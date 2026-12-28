@@ -31,7 +31,7 @@ import { useSheetStore } from "../../stores/sheetStore";
 import { useTheme } from "../../stores/themeStore";
 import type { SavedDate } from "../../types";
 import { formatNearDate, parseDateStr } from "../../utils/dateUtils";
-import { getGoalProgress } from "../../utils/goalProgress";
+import { getGoalProgress, hasBrokenDates } from "../../utils/goalProgress";
 import { BottomSheet } from "../common/BottomSheet";
 import { StaticPicture } from "../common/StaticPicture";
 import { HillBackdrop } from "./HillBackdrop";
@@ -117,12 +117,10 @@ export function GoalItemMenu({ goal, onEdit, onDelete }: GoalItemMenuProps) {
     progressPercent,
     daysToTarget,
     daysToStart,
-    status: periodStatus,
+    status,
   } = getGoalProgress(baseDate, targetDate, todayStr);
 
-  // 날짜가 깨졌으면 NaN이다
-  const hasPeriod = totalDays >= 1;
-  const status = hasPeriod ? periodStatus : "arrived";
+  const hasPeriod = !hasBrokenDates(goal);
 
   const night = (color: string) => tintNight(color, isDark);
   const soilTop = night(DEEP_SOIL_COLORS.top);

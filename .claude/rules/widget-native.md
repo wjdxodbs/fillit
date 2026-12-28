@@ -42,7 +42,7 @@ paths:
 - [widget-task-handler.tsx](../../src/widgets/widget-task-handler.tsx)의 `renderFillitWidget(info, goals)`는 `{ light, dark }`를 돌려준다.
 - `updateFillitWidgets()`는 날짜, 글자 크기 설정, 목표 중 하나가 바뀌었으면 놓인 위젯을 모두 다시 그린다. `AppContent`가 앱을 떠날 때 부른다. 켤 때나 쓰는 동안 그리면 화면이 늦어진다. 앱을 켜고 처음 떠날 때는 바뀐 것이 없어도 그린다.
 - `widgetTaskHandler`에서는 넘겨받은 크기와 `renderWidget`을 쓰지 말고 `requestWidgetUpdateById`로 그린다. 넘겨받은 크기는 일이 접수된 때의 것이라, 그사이 크기가 바뀌면 그림이 틀보다 좁아진다.
-- 위젯마다 `widget_config_<id>`에 무엇을 보여줄지 저장한다([widget-config.ts](../../src/widgets/widget-config.ts)). 목표는 id만 저장하고, 제목과 날짜는 늘 `saved_dates`에서 읽는다. 목표가 지워진 위젯은 올해를 보여준다.
+- 위젯마다 `widget_config_<id>`에 무엇을 보여줄지 저장한다([widget-config.ts](../../src/widgets/widget-config.ts)). 목표는 id만 저장하고, 제목과 날짜는 늘 `saved_dates`에서 읽는다. 목표가 지워진 위젯은 올해를 보여준다. 저장된 목표가 깨졌을 때도 같다(`readWidgetGoals`). 잠깐 읽지 못했을 때는 그리지 않아 이전 그림이 남는다.
 
 ## 위젯 설정 화면
 

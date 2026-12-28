@@ -6,9 +6,10 @@ interface SheetStore {
   isInfoOpen: boolean;
   /** 메뉴를 연 목표. 닫혀 있으면 null */
   menu: { goal: SavedDate; onEdit: () => void; onDelete: () => void } | null;
-  /** 목표를 쓰는 창. goal이 null이면 새 목표다 */
+  /** 목표를 쓰는 창. goal이 null이면 새 목표다. draft는 앱이 꺼지기 전에 쓰던 내용이다 */
   form: {
     goal: SavedDate | null;
+    draft?: GoalInput;
     onSave: (input: GoalInput) => Promise<void>;
   } | null;
 }

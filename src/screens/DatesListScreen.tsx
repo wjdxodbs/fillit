@@ -1,4 +1,10 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Alert,
   Pressable,
@@ -41,6 +47,8 @@ import {
   getSkyColor,
 } from "../components/goals/scene/hills";
 import { fromDateStr, parseDateStr } from "../utils/dateUtils";
+import { readGoalDraft, writeGoalDraft } from "../utils/savedDatesStorage";
+import { getGoalProgress } from "../utils/goalProgress";
 import { getYearProgress } from "../utils/yearProgress";
 
 const ADD_BUTTON_SIZE = 48;
@@ -173,8 +181,16 @@ export function DatesListScreen() {
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
   const { width } = useSafeAreaFrame();
-  const { dates, loading, loadFailed, reload, add, update, remove } =
-    useSavedDates();
+  const {
+    dates,
+    loading,
+    loadError,
+    reload,
+    add,
+    update,
+    remove,
+    startOver,
+  } = useSavedDates();
   const todayStr = useTodayStr();
 
   const [showsAllArrived, setShowsAllArrived] = useState(false);
@@ -182,9 +198,9 @@ export function DatesListScreen() {
   const [spareHeight, setSpareHeight] = useState(0);
 
   const { active, arrived } = useMemo(() => {
-    // 날짜가 깨진 목표(빈 문자열)는 언덕을 그릴 수 없어 도착한 목표와 함께 둔다
+    // 날짜가 깨진 목표는 언덕을 그릴 수 없어 도착한 목표와 함께 둔다
     const isArrived = (d: SavedDate) =>
-      !d.baseDate || d.targetDate < todayStr;
+      getGoalProgress(d.baseDate, d.targetDate, todayStr).status === "arrived";
     return {
       active: dates
         .filter((d) => !isArrived(d))
@@ -234,8 +250,61 @@ export function DatesListScreen() {
     },
   ];
 
-  const openAdd = () =>
-    useSheetStore.setState({ form: { goal: null, onSave: add } });
+  const confirmStartOver = () =>
+    Alert.alert(
+      "새로 시작할까요?",
+      "읽을 수 없는 목표를 비우고 시작해요.",
+      [
+        { text: "취소", style: "cancel" },
+        {
+          text: "새로 시작하기",
+          style: "destructive",
+          onPress: () =>
+            startOver().catch(() =>
+              Alert.alert(
+                "새로 시작하지 못했어요",
+                "잠시 뒤에 다시 시도해 주세요.",
+              ),
+            ),
+        },
+      ],
+      // 안드로이드의 뒤로 가기로 닫히게 한다
+      { cancelable: true },
+    );
+
+  const isDraftChecked = useRef(false);
+  const openAdd = () => {
+    // 깨진 목록에는 저장할 수 없으므로 다 쓴 뒤에 막히지 않게 먼저 묻는다
+    if (loadError === "corrupted") confirmStartOver();
+    else if (loadError === "failed") reload();
+    // 쓰던 내용을 확인하기 전에 새 창을 열면 그 내용이 지워진다
+    else if (isDraftChecked.current) {
+      useSheetStore.setState({ form: { goal: null, onSave: add } });
+    }
+  };
+
+  // 앱이 꺼지거나 화면이 새로 만들어져 사라진 목표 창을 쓰던 내용으로 다시 연다
+  useEffect(() => {
+    if (loading || loadError || isDraftChecked.current) return;
+    readGoalDraft().then((draft) => {
+      isDraftChecked.current = true;
+      if (!draft || useSheetStore.getState().form) return;
+      const { goalId, ...input } = draft;
+      const goal = dates.find(({ id }) => id === goalId) ?? null;
+      if (goalId !== null && !goal) {
+        // 고치던 목표가 없어졌다
+        writeGoalDraft(null);
+        return;
+      }
+      useSheetStore.setState({
+        form: {
+          goal,
+          draft: input,
+          onSave: goal ? (changed) => update(goal.id, changed) : add,
+        },
+      });
+    });
+  }, [loading, loadError, dates, add, update]);
 
   const handleGoalPress = useCallback(
     (item: SavedDate) => {
@@ -306,7 +375,7 @@ export function DatesListScreen() {
     if (section.key === "active") {
       if (active.length > 0) return null;
       let kind: EmptyKind = arrived.length > 0 ? "arrived" : "none";
-      if (loadFailed) kind = "failed";
+      if (loadError) kind = loadError;
       return (
         <EmptyGoalPath
           width={width}
@@ -314,7 +383,7 @@ export function DatesListScreen() {
           color={fieldColor}
           skyColor={skyColor}
           kind={kind}
-          onPress={loadFailed ? reload : openAdd}
+          onPress={openAdd}
         />
       );
     }

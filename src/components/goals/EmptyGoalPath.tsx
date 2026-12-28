@@ -80,6 +80,11 @@ const TEXTS = {
     subtitle: "잠시 뒤에 다시 불러와 주세요",
     button: "다시 불러오기",
   },
+  corrupted: {
+    title: "저장된 목표를 읽을 수 없어요",
+    subtitle: "새로 시작하면 다시 목표를 세울 수 있어요",
+    button: "새로 시작하기",
+  },
 };
 
 export type EmptyKind = keyof typeof TEXTS;
@@ -89,7 +94,7 @@ type EmptyGoalPathProps = {
   date: SceneDate;
   color: HillColors;
   skyColor: string;
-  /** 목표가 없는지, 모두 도착했는지, 읽지 못했는지 */
+  /** 목표가 없는지, 모두 도착했는지, 읽지 못했는지, 저장된 내용이 깨졌는지 */
   kind: EmptyKind;
   onPress: () => void;
 };

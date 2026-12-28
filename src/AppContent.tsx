@@ -60,19 +60,27 @@ function closeSheets() {
   useSheetStore.setState({ isThemeOpen: false, isInfoOpen: false, menu: null });
 }
 
-/**
- * 스플래시를 닫고 알림 권한을 묻는다. 권한 창이 먼저 뜨면 앱이 멈춰서 스플래시가 창 뒤에 남는다.
- * 앱을 강제로 멈추거나 시간대를 바꾸면 예약이 지워지거나 어긋나므로 켤 때마다 다시 건다
- */
+/** 알림 권한을 묻고 알림을 다시 건다. 앱을 강제로 멈추거나 시간대를 바꾸면 예약이 지워지거나 어긋나므로 켤 때마다 한다 */
+async function prepareReminders() {
+  try {
+    await setupNotificationChannel();
+    await requestNotificationPermission();
+  } catch {
+    // 전에 만든 채널과 허용한 권한은 남아 있으므로 알림은 이어서 건다. 앱을 켤 때 다시 시도한다
+  }
+  try {
+    await rescheduleAllReminders(await readSavedDates());
+  } catch {
+    // 걸어 둔 예약은 그대로다. 목표를 읽지 못한 것은 목표 화면에서 알린다
+  }
+}
+
+/** 스플래시를 닫고 알림을 준비한다. 권한 창이 먼저 뜨면 앱이 멈춰서 스플래시가 창 뒤에 남는다 */
 function handleReady() {
   // 바로 닫으면 화면이 올라오기 전의 흰 창이 보일 수 있어 다음 프레임까지 기다린다
   requestAnimationFrame(() => {
     SplashScreen.hide();
-    setupNotificationChannel()
-      .then(requestNotificationPermission)
-      .then(readSavedDates)
-      .then(rescheduleAllReminders)
-      .catch(() => {});
+    prepareReminders();
   });
 }
 

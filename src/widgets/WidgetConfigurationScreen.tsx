@@ -138,7 +138,7 @@ function SetupScreen({
   const insets = useSafeAreaInsets();
   const isFontReady = useJuaFont();
   useLightSystemButtons();
-  const { dates, loading, loadFailed } = useSavedDates();
+  const { dates, loading, loadError } = useSavedDates();
   const { current, finishWith, cancel } = useWidgetConfiguration({
     widgetInfo,
     setResult,
@@ -190,16 +190,21 @@ function SetupScreen({
   const showsYear =
     current != null &&
     (current.mode === "year" ||
-      (!loadFailed && !dates.some(({ id }) => id === currentId)));
+      (loadError !== "failed" && !dates.some(({ id }) => id === currentId)));
   let emptyTexts = {
     title:
       dates.length > 0 ? "모든 깃발에 도착했어요" : "아직 목표가 없어요",
     detail: "앱에서 목표를 추가하면 여기서 고를 수 있어요",
   };
-  if (loadFailed) {
+  if (loadError === "failed") {
     emptyTexts = {
       title: "목표를 불러오지 못했어요",
       detail: "잠시 뒤에 이 화면을 다시 열어 주세요",
+    };
+  } else if (loadError === "corrupted") {
+    emptyTexts = {
+      title: "저장된 목표를 읽을 수 없어요",
+      detail: "앱의 목표 화면에서 새로 시작할 수 있어요",
     };
   }
   const isReady = isFontReady && !loading && current !== undefined;

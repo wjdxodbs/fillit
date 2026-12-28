@@ -24,12 +24,16 @@ Skia 그림을 넣거나 고칠 때는 [drawing.md](drawing.md)의 "Skia" 절을
 
 목표(`SavedDate`)는 [useSavedDates.ts](../../src/hooks/useSavedDates.ts)로만 바꾼다. AsyncStorage 읽기와 쓰기는 [savedDatesStorage.ts](../../src/utils/savedDatesStorage.ts)가 맡고, 키는 `saved_dates`다.
 
-- 읽기 실패: `loadFailed`로 알린다. 목록을 읽지 못한 채 저장하면 기존 목표가 지워지므로, 바꾸기 전에 저장소를 다시 읽고 그것도 실패하면 저장하지 않는다.
-- 깨진 데이터(JSON이 아니거나 배열이 아님): 읽기 실패와 다르다. `saved_dates.backup.*` 키에 복사해 두고 빈 목록으로 읽는다. 그래서 알림이 취소되고, 다음 저장이 원래 데이터를 덮어쓴다.
-- 없는 날짜(13월 등)는 빈 문자열로 읽는다. 백업하지 않으므로 다음에 저장할 때 원래 값이 사라진다. 목록은 그런 목표를 도착한 목표와 함께 둔다.
+- 읽기 실패: `loadError`가 `failed`다. 목록을 읽지 못한 채 저장하면 기존 목표가 지워지므로, 바꾸기 전에 저장소를 다시 읽고 그것도 실패하면 저장하지 않는다.
+- 깨진 데이터(JSON이 아니거나 배열이 아님): `readSavedDates`가 `CorruptedDatesError`를 던지고 `loadError`는 `corrupted`다. 다시 읽어도 같으므로 읽기 실패와 나눈다. 빈 목록으로 읽지 말 것. 걸어 둔 알림이 취소되고 다음 저장이 원본을 덮어쓴다. 사용자가 `새로 시작하기`를 고르면 `startOver`가 목록을 비운다.
+- 목표가 아닌 항목(`null` 등)은 빼고 읽는다.
+- id가 없거나 겹치면 목록의 자리 번호로 새로 붙인다. 앱과 위젯이 따로 읽으므로 무작위로 붙이지 말 것. 읽을 때마다 달라져 알림과 위젯이 목표를 찾지 못한다.
+- 없는 날짜(13월 등)는 빈 문자열로 읽는다. 날짜가 깨졌는지는 `goalProgress.ts`의 `hasBrokenDates`로만 판단한다. 화면은 그런 목표를 도착한 목표와 함께 두고, 알림은 걸지 않는다.
+- 백업: 이렇게 읽으면서 빠지거나 바뀐 내용이 있으면 `writeSavedDates`가 덮어쓰기 전에 원본을 `saved_dates.backup.*` 키에 복사한다. 복사하지 못하면 저장하지 않는다. 읽을 때 백업하지 말 것. 저장 공간이 없으면 멀쩡한 목표와 위젯까지 막힌다. 백업을 되살리는 화면은 없다.
+- 쓰던 목표(`goal_draft`): `AddEditGoalModal`이 내용이 바뀔 때마다 남기고, 저장하거나 닫으면 지운다. 새 창도 처음에 지우므로, 남은 내용을 확인하기 전에는 창을 열지 말 것. 앱이 꺼졌다 켜지면 `DatesListScreen`이 목록을 읽은 뒤 창을 다시 연다. 저장 함수는 남기지 않고 새 화면의 것을 넘긴다.
 - `date` 필드 하나만 있는 옛 데이터는 `baseDate`와 `targetDate`로 옮겨 읽는다.
 - `useSavedDates`는 부를 때마다 목록을 따로 가지고, 저장할 때 그 목록 전체를 쓴다. 두 곳에서 저장하면 옛 목록이 덮어써 목표가 사라질 수 있다. 그래서 저장은 `DatesListScreen`에서만 하고, 시트에는 저장 함수를 넘긴다. `writeSavedDates`를 직접 부르지 말 것. 위젯 설정 화면은 읽기만 한다.
-- 목표에 필드를 더하면 `src/types/index.ts`의 `SavedDate`, `savedDatesStorage.ts`의 `migrateSavedDates`, `useGoalForm`(초기값과 `isDirty`), `AddEditGoalModal`의 `handleSave`를 함께 고친다. `migrateSavedDates`에 없는 필드는 읽을 때 오류 없이 빠지고, 다음에 저장할 때 지워진다.
+- 목표에 필드를 더하면 `src/types/index.ts`의 `SavedDate`, `savedDatesStorage.ts`의 `migrateSavedDates`와 `readGoalDraft`, `useGoalForm`(초기값과 `isDirty`), `AddEditGoalModal`(`writeGoalDraft`와 `handleSave`)을 함께 고친다. `migrateSavedDates`에 없는 필드는 읽을 때 오류 없이 빠지고, 다음에 저장할 때 지워진다.
 
 ## 알림
 
@@ -39,6 +43,7 @@ Skia 그림을 넣거나 고칠 때는 [drawing.md](drawing.md)의 "Skia" 절을
 - 켤 때는 아직 허용되지 않았고 `canAskAgain`이 true일 때만 권한을 묻는다. 이미 허용했거나 더 물을 수 없을 때 요청하면 Android가 보이지 않는 권한 화면을 띄워, 켤 때마다 앱이 잠깐 멈춘다.
 - 더 물을 수 없게 된 뒤에는 앱 정보 시트에서 켠다. `offerNotifications`는 목표를 저장했을 때 알림이 꺼져 있으면 안내 창을 한 번만 띄우고, 그 창에서도 켤 수 있다.
 - 사용자가 직접 켤 때(`showNotificationSettings`)는 `canAskAgain`이 false여도 먼저 권한을 요청한다. 권한 창이 뜰 수 있기 때문이다.
+- 목표를 지우면 예약뿐 아니라 이미 와 있는 알림도 지운다. 남아 있는 목표의 온 알림은 건드리지 않는다. 날짜가 깨진 목표는 지운 목표처럼 다룬다.
 - 알림 id는 목표 id 뒤에 `_d1`이나 `_dday`를 붙인다. 알림을 더하면 새 접미사를 `REMINDER_ID_SUFFIX`에도 넣는다. 빠지면 알림을 눌러도 목표 목록이 열리지 않고, 목표를 지워도 예약이 남는다.
 - 정확한 알람(`SCHEDULE_EXACT_ALARM`)을 켜 달라고 묻는 코드를 넣지 말 것. 일부러 묻지 않는다. 꺼져 있으면 알림이 9시와 10시 사이에 오고, Doze에서는 더 늦는다.
 
@@ -53,7 +58,7 @@ Skia 그림을 넣거나 고칠 때는 [drawing.md](drawing.md)의 "Skia" 절을
 - 목록은 `SectionList` 안에서 이어지는 풍경 하나다. 진행 중인 목표마다 언덕 하나(`GoalListItem`)에서 여행자가 깃발을 향해 걷고, 목표일이 가까운 것부터 놓는다.
 - 글자는 모든 언덕에서 같다. 첫 언덕만 그림이 더 크고 위에 하늘이 있다.
 - 마지막 언덕은 도착한 목표(`ArrivedGoalItem`)가 있는 들판으로 이어진다. 최근 것부터 3개를 보여주고 나머지는 `N개 더 보기`로 연다. 남는 높이는 나무와 작물로 채운다.
-- `EmptyGoalPath`는 진행 중인 목표가 없을 때(목표가 없거나 모두 도착)와 목표를 읽지 못했을 때 나온다. 읽는 동안에는 하늘과 들판의 색만 칠한다.
+- `EmptyGoalPath`는 진행 중인 목표가 없을 때(목표가 없거나 모두 도착)와 목표를 읽지 못했을 때, 저장된 목표가 깨졌을 때 나온다. 이때는 `+`도 가운데 버튼과 같은 일(다시 불러오기, 새로 시작할지 묻기)을 한다. 읽는 동안에는 하늘과 들판의 색만 칠한다.
 - 목표를 누르면 `GoalItemMenu`가 열린다. `⋮`는 같은 버튼 안의 아이콘일 뿐이다. `+`와 `수정`은 `AddEditGoalModal`을 연다.
 - 목록은 땅 바로 위에서 배경색으로 흐려져, 카드가 집과 깃발 뒤로 지나가지 않는다.
 - `GoalListItem`은 `React.memo`로 감싼 줄이다. RN 뷰가 언덕 색을 칠하고, 투명한 Skia 띠가 능선, 작물, 여행자, 깃발을 그리고, 그 위에 RN 글자를 얹는다. 줄마다 능선 뒤에 앞 언덕의 아래쪽 색을 칠해 이음새가 보이지 않는다.
@@ -68,7 +73,7 @@ Skia 그림을 넣거나 고칠 때는 [drawing.md](drawing.md)의 "Skia" 절을
 - 열린 시트는 [sheetStore.ts](../../src/stores/sheetStore.ts) 하나에 시트마다 다른 필드로 둔다. 한 시트가 닫히는 동안 다른 시트가 열리기 때문이다.
 - `AppContent`는 두 경우에 시트를 닫는다.
   - 내비게이션 상태가 바뀔 때마다 `AddEditGoalModal`만 빼고 모두 닫는다. 위젯의 딥링크나 알림을 눌렀을 때 시트가 다른 화면 위에 남지 않게 한다. `AddEditGoalModal`은 닫으면 쓰던 내용이 사라지므로 열어 둔다.
-  - Android가 화면을 새로 만들 때(언어나 디스플레이 크기 설정 변경)는 `AddEditGoalModal`까지 모두 닫는다. 남겨 두면 옛 화면의 목록에 저장하고, 그다음 저장이 그 목표를 지운다.
+  - Android가 화면을 새로 만들 때(언어나 디스플레이 크기 설정 변경)는 `AddEditGoalModal`까지 모두 닫는다. 남겨 두면 옛 화면의 목록에 저장하고, 그다음 저장이 그 목표를 지운다. 쓰던 내용(`goal_draft`)은 지우지 않아 목표 화면을 열면 다시 나온다.
 - 틀은 [BottomSheet.tsx](../../src/components/common/BottomSheet.tsx)이고, [useBottomSheet.ts](../../src/hooks/useBottomSheet.ts)의 값을 그대로 펼쳐 넘긴다. 시트는 열려 있는 동안만 마운트되고, 이 훅이 높이를 재서 그만큼 올리고 내린다.
 - 배경은 시트가 다 올라온 뒤에만 눌린다. 목표를 빠르게 두 번 눌러도 시트가 닫히지 않게 한다.
 - 닫으면서 다른 일을 할 때는 `close`를 쓴다. 다음 시트는 `if (close())`로 바로 열고, 확인 창은 `close(콜백)`으로 다 닫힌 뒤에 띄운다. 이미 닫히는 중이면 `close`가 false를 돌려준다. 확인하지 않으면 빠르게 누른 두 동작이 모두 실행된다.

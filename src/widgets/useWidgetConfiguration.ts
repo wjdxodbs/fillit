@@ -5,8 +5,7 @@ import {
   requestWidgetUpdateById,
   type WidgetConfigurationScreenProps,
 } from "react-native-android-widget";
-import { readSavedDates } from "../utils/savedDatesStorage";
-import { renderFillitWidget } from "./widget-task-handler";
+import { readWidgetGoals, renderFillitWidget } from "./widget-task-handler";
 import {
   readWidgetConfig,
   widgetConfigKey,
@@ -56,7 +55,7 @@ export function useWidgetConfiguration({ widgetInfo, setResult }: Props) {
     let previous: string | null | undefined;
     try {
       // 먼저 읽어야 실패했을 때 고른 것만 저장되지 않는다
-      const goals = await readSavedDates();
+      const goals = await readWidgetGoals();
       previous = await AsyncStorage.getItem(key);
       await AsyncStorage.setItem(key, JSON.stringify(config));
       await requestWidgetUpdateById({

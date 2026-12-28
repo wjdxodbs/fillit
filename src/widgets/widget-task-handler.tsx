@@ -8,12 +8,22 @@ import {
 } from "react-native-android-widget";
 import type { SavedDate } from "../types";
 import { toDateStr } from "../utils/dateUtils";
-import { readSavedDates } from "../utils/savedDatesStorage";
+import { CorruptedDatesError, readSavedDates } from "../utils/savedDatesStorage";
 import { GoalWidget, YearWidget } from "./FillitGrassWidget";
 import { findWidgetGoal } from "./widgetDataHelpers";
 
 /** 4x2와 4x1. app.config.js에 등록한 이름과 같아야 한다 */
 const WIDGET_NAMES = ["FillitGrass", "FillitGrassLow"];
+
+/** 저장된 목표가 깨졌으면 빈 목록. 올해 위젯은 그려야 하고, 목표 위젯은 지워진 목표처럼 올해를 보여준다 */
+export async function readWidgetGoals(): Promise<SavedDate[]> {
+  try {
+    return await readSavedDates();
+  } catch (e) {
+    if (e instanceof CorruptedDatesError) return [];
+    throw e;
+  }
+}
 
 /** 위젯 하나를 폰의 라이트와 다크 두 모습으로 그린다 */
 export async function renderFillitWidget(
@@ -43,7 +53,7 @@ let drawnState: string | null = null;
  */
 export async function updateFillitWidgets(): Promise<void> {
   if (process.env.EXPO_OS !== "android") return;
-  const goals = await readSavedDates();
+  const goals = await readWidgetGoals();
   const state = JSON.stringify([
     toDateStr(new Date()),
     PixelRatio.getFontScale(),
@@ -71,7 +81,7 @@ export async function widgetTaskHandler({
     case "WIDGET_ADDED":
     case "WIDGET_UPDATE":
     case "WIDGET_RESIZED": {
-      const goals = await readSavedDates();
+      const goals = await readWidgetGoals();
       // 넘겨받은 크기는 일이 접수된 때의 것이다. 그사이 크기가 바뀌면 그림이 틀보다 좁아지므로 지금 크기를 다시 읽는다
       await requestWidgetUpdateById({
         widgetName,

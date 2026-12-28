@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import type { SavedDate } from "../types";
 import { parseDateStr } from "./dateUtils";
+import { hasBrokenDates } from "./goalProgress";
 
 const GOAL_CHANNEL_ID = "goal-reminders";
 const REMINDER_HOUR = 9;
@@ -170,29 +171,42 @@ async function syncGoalReminders(
 
 let lastReschedule: Promise<void> = Promise.resolve();
 
-/** 목표마다 알림을 걸고, 지워진 목표의 알림은 없앤다 */
+/** 목표마다 알림을 걸고, 지워졌거나 날짜가 깨진 목표의 알림은 이미 온 것까지 없앤다 */
 export function rescheduleAllReminders(goals: SavedDate[]): Promise<void> {
   // 앞의 예약이 끝나기 전에 시작하면 그사이 지운 목표의 알림이 남을 수 있어 차례로 한다
   lastReschedule = lastReschedule
+    // 앞의 실패는 그때 부른 쪽이 받았다
     .catch(() => {})
     .then(() => syncAllReminders(goals));
   return lastReschedule;
 }
 
 async function syncAllReminders(goals: SavedDate[]): Promise<void> {
-  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-  const goalIds = new Set(goals.map((goal) => goal.id));
-  const removedGoalReminderIds = scheduled
-    .map((n) => n.identifier)
-    .filter(
-      (id) =>
-        REMINDER_ID_SUFFIX.test(id) &&
-        !goalIds.has(id.replace(REMINDER_ID_SUFFIX, "")),
-    );
+  const [scheduled, presented] = await Promise.all([
+    Notifications.getAllScheduledNotificationsAsync(),
+    // 이미 온 알림을 읽지 못해도 예약은 건다
+    Notifications.getPresentedNotificationsAsync().catch(() => []),
+  ]);
+  const datedGoals = goals.filter((goal) => !hasBrokenDates(goal));
+  const goalIds = new Set(datedGoals.map((goal) => goal.id));
+  const isOfRemovedGoal = (id: string) =>
+    REMINDER_ID_SUFFIX.test(id) &&
+    !goalIds.has(id.replace(REMINDER_ID_SUFFIX, ""));
+  // 하나를 지우지 못해도 나머지는 지우고 건다. 다음에 앱을 켤 때 다시 지운다
+  const ignoreFailure = () => {};
   await Promise.all([
-    ...removedGoalReminderIds.map((id) =>
-      Notifications.cancelScheduledNotificationAsync(id).catch(() => {}),
-    ),
-    ...goals.map((goal) => syncGoalReminders(goal, scheduled)),
+    ...scheduled
+      .map((n) => n.identifier)
+      .filter(isOfRemovedGoal)
+      .map((id) =>
+        Notifications.cancelScheduledNotificationAsync(id).catch(ignoreFailure),
+      ),
+    ...presented
+      .map((n) => n.request.identifier)
+      .filter(isOfRemovedGoal)
+      .map((id) =>
+        Notifications.dismissNotificationAsync(id).catch(ignoreFailure),
+      ),
+    ...datedGoals.map((goal) => syncGoalReminders(goal, scheduled)),
   ]);
 }

@@ -1,4 +1,4 @@
-import { getGoalProgress } from "../utils/goalProgress";
+import { getGoalProgress, hasBrokenDates } from "../utils/goalProgress";
 import type { SavedDate } from "../types";
 import { formatNearDate } from "../utils/dateUtils";
 import type { YearProgress } from "../utils/yearProgress";
@@ -49,8 +49,7 @@ export function getGoalWidgetData(goal: SavedDate, todayStr: string) {
   const { totalDays, elapsedDays, progressPercent, daysToTarget, daysToStart, status } =
     getGoalProgress(baseDate, targetDate, todayStr);
 
-  // 날짜가 깨졌으면 NaN이다
-  if (!(totalDays >= 1)) {
+  if (hasBrokenDates(goal)) {
     const detail = "날짜를 확인할 수 없어요";
     return {
       isBroken: true,

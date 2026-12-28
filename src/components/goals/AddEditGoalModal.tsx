@@ -37,6 +37,7 @@ import type { GoalInput, SavedDate } from "../../types";
 import { formatNearDate, parseDateStr } from "../../utils/dateUtils";
 import { getGoalProgress } from "../../utils/goalProgress";
 import { offerNotifications } from "../../utils/notifications";
+import { writeGoalDraft } from "../../utils/savedDatesStorage";
 import { BottomSheet } from "../common/BottomSheet";
 import { HillBackdrop } from "./HillBackdrop";
 import { SimpleCalendar } from "./SimpleCalendar";
@@ -68,15 +69,23 @@ const MISSING_LABELS = {
   target: "목표일을 골라 주세요",
 };
 
-const closeForm = () => useSheetStore.setState({ form: null });
+const closeForm = () => {
+  useSheetStore.setState({ form: null });
+  writeGoalDraft(null);
+};
 
 type AddEditGoalModalProps = {
   goal: SavedDate | null;
+  draft?: GoalInput;
   onSave: (input: GoalInput) => Promise<void>;
 };
 
 /** 목표를 추가하고 고치는 창. 목표일을 고르면 풍경에 깃발이 서고 달력의 밭이 찬다 */
-export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
+export function AddEditGoalModal({
+  goal,
+  draft,
+  onSave,
+}: AddEditGoalModalProps) {
   const titleRef = useRef<TextInput>(null);
   const { close, headingRef, ...sheet } = useBottomSheet(
     closeForm,
@@ -99,11 +108,17 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
   const inputLineStyle =
     systemFontScale <= SHEET_MAX_FONT_SCALE && styles.inputLine;
   const todayStr = useTodayStr();
-  const form = useGoalForm(goal, todayStr);
-  const { title, baseDate, targetDate, field, missing } = form;
+  const form = useGoalForm(goal, todayStr, draft);
+  const { title, baseDate, targetDate, field, missing, isDirty } = form;
   const [isTitleFocused, setTitleFocused] = useState(!goal);
   /** 저장하거나 닫히는 동안에는 다른 동작을 받지 않는다 */
   const lockedRef = useRef(false);
+
+  // 뒤에 있는 동안 폰이 앱을 끄면 창이 사라진다. 다시 열 수 있게 쓰는 대로 남긴다
+  const goalId = goal?.id ?? null;
+  useEffect(() => {
+    writeGoalDraft(isDirty ? { goalId, title, baseDate, targetDate } : null);
+  }, [goalId, title, baseDate, targetDate, isDirty]);
 
   // 안드로이드는 뒤로 가기로 키보드를 내려도 포커스가 남아, 다시 포커스해도 키보드가 뜨지 않는다
   useEffect(() => {
@@ -178,11 +193,13 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
   const finish = () => {
     lockedRef.current = true;
     Keyboard.dismiss();
+    // 닫히는 사이 앱이 꺼져도 버린 내용이 다시 열리지 않게 한다
+    writeGoalDraft(null);
     close();
   };
   const requestClose = () => {
     if (lockedRef.current) return;
-    if (!form.isDirty) {
+    if (!isDirty) {
       finish();
       return;
     }
@@ -200,7 +217,7 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
   // 잘못 눌러 쓰던 내용을 잃지 않게 한다
   const handleBackdropPress = () => {
     if (lockedRef.current) return;
-    if (form.isDirty) Keyboard.dismiss();
+    if (isDirty) Keyboard.dismiss();
     else finish();
   };
 
@@ -254,6 +271,8 @@ export function AddEditGoalModal({ goal, onSave }: AddEditGoalModalProps) {
       );
       return;
     }
+    // 닫히는 사이 앱이 꺼져도 저장한 목표가 다시 열리지 않게 한다
+    writeGoalDraft(null);
     // 닫히는 동안 또 저장되지 않게 잠근 채로 닫는다
     close(offerNotifications);
   };

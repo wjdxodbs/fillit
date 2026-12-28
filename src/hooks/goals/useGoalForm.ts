@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import type { SavedDate } from "../../types";
+import type { GoalInput, SavedDate } from "../../types";
 import { addDays, addMonths, parseDateStr } from "../../utils/dateUtils";
 
 export type DateField = "base" | "target";
@@ -17,12 +17,16 @@ export const toMonthIndex = (dateStr: string) => {
   return year * 12 + month;
 };
 
-/** 목표를 쓰는 창의 값과 날짜 규칙. goal이 없으면 오늘 시작하는 새 목표다 */
-export function useGoalForm(goal: SavedDate | null, todayStr: string) {
+/** 목표를 쓰는 창의 값과 날짜 규칙. goal이 없으면 오늘 시작하는 새 목표다. draft가 있으면 이어서 쓴다 */
+export function useGoalForm(
+  goal: SavedDate | null,
+  todayStr: string,
+  draft?: GoalInput,
+) {
   const [initial] = useState(
     () => goal ?? { title: "", baseDate: todayStr, targetDate: "" },
   );
-  const [form, setForm] = useState(initial);
+  const [form, setForm] = useState<GoalInput>(draft ?? initial);
   const { title, baseDate } = form;
 
   // 지난 날을 목표일로 고르면 바로 도착한 목표가 되어 다시 고칠 수 없다

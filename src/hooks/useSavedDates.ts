@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GoalInput, SavedDate } from "../types";
 import { rescheduleAllReminders } from "../utils/notifications";
-import { readSavedDates, writeSavedDates } from "../utils/savedDatesStorage";
+import {
+  CorruptedDatesError,
+  discardCorruptedDates,
+  readSavedDates,
+  writeSavedDates,
+} from "../utils/savedDatesStorage";
+
+/** failed는 다시 읽으면 될 수 있고, corrupted는 저장된 내용이 깨져 다시 읽어도 같다 */
+type LoadError = "failed" | "corrupted";
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -10,7 +18,7 @@ function generateId(): string {
 export function useSavedDates() {
   const [dates, setDates] = useState<SavedDate[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadError, setLoadError] = useState<LoadError | null>(null);
   // 저장소에서 읽은 목록. 아직 읽지 못했으면 null
   const datesRef = useRef<SavedDate[] | null>(null);
 
@@ -20,7 +28,7 @@ export function useSavedDates() {
     // 읽는 동안 다른 저장이 끝났으면 그쪽이 더 새 목록이다
     datesRef.current ??= saved;
     setDates(datesRef.current);
-    setLoadFailed(false);
+    setLoadError(null);
     return datesRef.current;
   }, []);
 
@@ -28,9 +36,10 @@ export function useSavedDates() {
     setLoading(true);
     try {
       await readCurrent();
-    } catch {
+    } catch (e) {
       // 읽는 동안 다른 저장이 끝났으면 목록은 이미 있다
-      setLoadFailed(datesRef.current === null);
+      if (datesRef.current) return;
+      setLoadError(e instanceof CorruptedDatesError ? "corrupted" : "failed");
     } finally {
       setLoading(false);
     }
@@ -43,8 +52,12 @@ export function useSavedDates() {
   const lastSave = useRef<Promise<void>>(Promise.resolve());
 
   const save = useCallback(
-    (change: (current: SavedDate[]) => SavedDate[]) => {
+    (
+      change: (current: SavedDate[]) => SavedDate[],
+      prepare?: () => Promise<void>,
+    ) => {
       const run = async () => {
+        await prepare?.();
         const next = change(await readCurrent());
         await writeSavedDates(next);
         datesRef.current = next;
@@ -79,5 +92,20 @@ export function useSavedDates() {
     [save],
   );
 
-  return { dates, loading, loadFailed, reload: load, add, update, remove };
+  /** 깨진 목록을 백업하고 빈 목록으로 시작한다. 읽지 못한 목표의 알림도 지워진다 */
+  const startOver = useCallback(
+    () => save((current) => current, discardCorruptedDates),
+    [save],
+  );
+
+  return {
+    dates,
+    loading,
+    loadError,
+    reload: load,
+    add,
+    update,
+    remove,
+    startOver,
+  };
 }
