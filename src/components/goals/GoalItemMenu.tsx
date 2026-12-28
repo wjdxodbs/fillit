@@ -32,6 +32,7 @@ import { useTheme } from "../../stores/themeStore";
 import type { SavedDate } from "../../types";
 import { formatNearDate, parseDateStr } from "../../utils/dateUtils";
 import { getGoalProgress, hasBrokenDates } from "../../utils/goalProgress";
+import { keepWords } from "../../utils/keepWords";
 import { BottomSheet } from "../common/BottomSheet";
 import { StaticPicture } from "../common/StaticPicture";
 import { HillBackdrop } from "./HillBackdrop";
@@ -221,11 +222,11 @@ export function GoalItemMenu({ goal, onEdit, onDelete }: GoalItemMenuProps) {
           <Text
             ref={headingRef}
             accessibilityRole="header"
-            numberOfLines={2}
+            accessibilityLabel={title}
             maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
             style={[styles.title, lineStyle]}
           >
-            {title}
+            {keepWords(title)}
           </Text>
           {hasPeriod && (
             <>

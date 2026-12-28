@@ -16,6 +16,7 @@ import type { Theme } from "../../theme";
 import type { SavedDate } from "../../types";
 import { formatNearDate, parseDateStr } from "../../utils/dateUtils";
 import { getGoalProgress } from "../../utils/goalProgress";
+import { keepWords } from "../../utils/keepWords";
 import { HillBackdrop } from "./HillBackdrop";
 import {
   createHillPicture,
@@ -208,7 +209,7 @@ export const GoalListItem = React.memo(function GoalListItem({
             {/* 말풍선은 꼬리가 그림에 있어 함께 흐려지지 않으므로 그대로 둔다 */}
             <View style={[styles.content, pressed && styles.pressed]}>
               <Text style={styles.title} numberOfLines={2}>
-                {item.title}
+                {keepWords(item.title)}
               </Text>
               <View style={styles.details}>
                 <Text style={styles.date}>{targetLabel}</Text>

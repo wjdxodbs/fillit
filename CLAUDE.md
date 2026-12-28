@@ -82,6 +82,7 @@ npx expo prebuild --platform android --clean   # android/ 폴더를 다시 만�
 - [dateUtils](src/utils/dateUtils.ts): `toDateStr`, `parseDateStr`, `fromDateStr`, `addDays`, `addMonths`(옮긴 달에 그 날짜가 없으면 말일로 한다), `getDaysBetween`(양 끝을 모두 센다), `formatNearDate`(올해면 연도를 뺀다).
 - `parseDateStr`의 `month`는 **0부터** 센다. `new Date(year, month, day)`에 그대로 넘긴다.
 - [yearProgress](src/utils/yearProgress.ts), [goalProgress](src/utils/goalProgress.ts): 앱과 위젯이 함께 쓰는 진행률. 퍼센트를 내림해서, 올해는 12월 31일에만, 목표는 목표일부터 100%가 된다. 올해는 소수 한 자리까지 쓴다.
+- [keepWords](src/utils/keepWords.ts): 여러 줄이 될 수 있는 한글을 띄어쓰기에서만 줄바꿈하게 한다. 보이지 않는 글자를 넣으므로 스크린 리더에는 원래 글자를 `accessibilityLabel`로 준다.
 
 스크롤되는 화면은 탭 바에 가리지 않게 아래 여백을 둔다(`TAB_BAR_SPACE`는 [useHomeLayout.ts](src/hooks/useHomeLayout.ts)에 있다):
 

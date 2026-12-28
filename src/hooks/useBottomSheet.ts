@@ -16,6 +16,9 @@ export function useBottomSheet(onClosed: () => void, onOpened?: () => void) {
   const hiddenOffset = useRef(useWindowDimensions().height);
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(hiddenOffset.current)).current;
+  const sheetOpacity = useRef(new Animated.Value(1)).current;
+  /** 동작 줄이기를 켰으면 미끄러지는 대신 제자리에서 흐려졌다 나타난다 */
+  const isMotionReduced = useRef(false);
   /** 창의 제목 글자에 단다 */
   const headingRef = useRef<Text>(null);
   const isOpened = useRef(false);
@@ -24,11 +27,17 @@ export function useBottomSheet(onClosed: () => void, onOpened?: () => void) {
   const isClosing = useRef(false);
 
   const handleLayout = useCallback(
-    ({ nativeEvent }: LayoutChangeEvent) => {
+    async ({ nativeEvent }: LayoutChangeEvent) => {
       hiddenOffset.current = nativeEvent.layout.height;
       if (isOpened.current || isClosing.current) return;
       isOpened.current = true;
-      translateY.setValue(hiddenOffset.current);
+      // 설정을 읽지 못하면 움직임이 없는 쪽이 안전하다
+      isMotionReduced.current =
+        await AccessibilityInfo.isReduceMotionEnabled().catch(() => true);
+      // 읽는 동안 닫았으면 올리지 않는다
+      if (isClosing.current) return;
+      if (isMotionReduced.current) sheetOpacity.setValue(0);
+      translateY.setValue(isMotionReduced.current ? 0 : hiddenOffset.current);
       Animated.parallel([
         Animated.timing(backdropOpacity, {
           toValue: 1,
@@ -38,6 +47,12 @@ export function useBottomSheet(onClosed: () => void, onOpened?: () => void) {
         Animated.timing(translateY, {
           toValue: 0,
           duration: 280,
+          delay: OPEN_DELAY,
+          useNativeDriver: true,
+        }),
+        Animated.timing(sheetOpacity, {
+          toValue: 1,
+          duration: 200,
           delay: OPEN_DELAY,
           useNativeDriver: true,
         }),
@@ -51,7 +66,7 @@ export function useBottomSheet(onClosed: () => void, onOpened?: () => void) {
         onOpened?.();
       });
     },
-    [backdropOpacity, translateY, onOpened],
+    [backdropOpacity, translateY, sheetOpacity, onOpened],
   );
 
   /** 시트를 닫고, 다 닫히면 callback을 부른다. 이미 닫히는 중이면 false를 돌려준다 */
@@ -67,8 +82,13 @@ export function useBottomSheet(onClosed: () => void, onOpened?: () => void) {
           useNativeDriver: true,
         }),
         Animated.timing(translateY, {
-          toValue: hiddenOffset.current,
+          toValue: isMotionReduced.current ? 0 : hiddenOffset.current,
           duration: 220,
+          useNativeDriver: true,
+        }),
+        Animated.timing(sheetOpacity, {
+          toValue: isMotionReduced.current ? 0 : 1,
+          duration: 180,
           useNativeDriver: true,
         }),
       ]).start(({ finished }) => {
@@ -78,12 +98,13 @@ export function useBottomSheet(onClosed: () => void, onOpened?: () => void) {
       });
       return true;
     },
-    [backdropOpacity, translateY, onClosed],
+    [backdropOpacity, translateY, sheetOpacity, onClosed],
   );
 
   return {
     backdropOpacity,
     translateY,
+    sheetOpacity,
     isShown,
     handleLayout,
     close,

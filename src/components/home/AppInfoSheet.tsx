@@ -30,6 +30,7 @@ import { useSceneDate } from "../../hooks/useSceneDate";
 import { useTodayStr } from "../../hooks/useTodayStr";
 import { useSheetStore } from "../../stores/sheetStore";
 import { useTheme } from "../../stores/themeStore";
+import { keepWords } from "../../utils/keepWords";
 import {
   areNotificationsOn,
   showNotificationSettings,
@@ -96,13 +97,14 @@ function InfoRow({
         )}
       </View>
       <Text maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE} style={styles.rowText}>
-        {text}
+        {keepWords(text)}
       </Text>
     </>
   );
+  const label = [title, sign, text].filter(Boolean).join(", ");
   if (!onPress) {
     return (
-      <View accessible style={styles.row}>
+      <View accessible accessibilityLabel={label} style={styles.row}>
         {content}
       </View>
     );
@@ -112,7 +114,7 @@ function InfoRow({
       onPress={onPress}
       unstable_pressDelay={LIST_PRESS_DELAY}
       accessibilityRole="button"
-      accessibilityLabel={[title, sign, text].filter(Boolean).join(", ")}
+      accessibilityLabel={label}
       accessibilityState={{ expanded: isExpanded }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >

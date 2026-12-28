@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import {
+  AccessibilityInfo,
   Alert,
   Pressable,
   SectionList,
@@ -27,7 +28,7 @@ import { JUA_FONT } from "../hooks/useJuaFont";
 import { useSheetStore } from "../stores/sheetStore";
 import { useTheme } from "../stores/themeStore";
 import { useSavedDates } from "../hooks/useSavedDates";
-import type { SavedDate } from "../types";
+import type { GoalInput, SavedDate } from "../types";
 import type { Theme } from "../theme";
 import { ArrivedGoalItem } from "../components/goals/ArrivedGoalItem";
 import {
@@ -64,6 +65,8 @@ const LIST_FADE_STOPS = [0, 0.62] as const;
 const ARRIVED_PREVIEW_COUNT = 3;
 // 언덕 다섯이면 폰 화면이 찬다. 목표가 그보다 많으면 이만큼만 먼저 그려 목록이 빨리 뜨게 한다
 const SCREENFUL_HILLS = 5;
+// 줄 높이를 재기 전에는 어림한 자리로 옮겨지므로, 창이 내려가는 동안 다시 맞춘다
+const SCROLL_TIMES_MS = [0, 100, 300];
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -272,6 +275,32 @@ export function DatesListScreen() {
       { cancelable: true },
     );
 
+  // 목표일 순서로 놓이므로 새 목표가 화면 밖에 생길 수 있다. 창이 내려가기 전에 그 자리로 옮겨 둔다
+  const listRef = useRef<SectionList<SavedDate, GoalSection>>(null);
+  const [addedId, setAddedId] = useState<string | null>(null);
+  const addAndShow = useCallback(
+    async (input: GoalInput) => setAddedId(await add(input)),
+    [add],
+  );
+  useEffect(() => {
+    const index = active.findIndex(({ id }) => id === addedId);
+    if (index < 0) return;
+    setAddedId(null);
+    SCROLL_TIMES_MS.forEach((ms) =>
+      setTimeout(
+        () =>
+          listRef.current?.scrollToLocation({
+            sectionIndex: 0,
+            // 목록은 구역의 머리도 한 줄로 센다
+            itemIndex: index + 1,
+            viewPosition: 0.5,
+            animated: false,
+          }),
+        ms,
+      ),
+    );
+  }, [active, addedId]);
+
   const isDraftChecked = useRef(false);
   const openAdd = () => {
     // 깨진 목록에는 저장할 수 없으므로 다 쓴 뒤에 막히지 않게 먼저 묻는다
@@ -279,7 +308,7 @@ export function DatesListScreen() {
     else if (loadError === "failed") reload();
     // 쓰던 내용을 확인하기 전에 새 창을 열면 그 내용이 지워진다
     else if (isDraftChecked.current) {
-      useSheetStore.setState({ form: { goal: null, onSave: add } });
+      useSheetStore.setState({ form: { goal: null, onSave: addAndShow } });
     }
   };
 
@@ -300,11 +329,11 @@ export function DatesListScreen() {
         form: {
           goal,
           draft: input,
-          onSave: goal ? (changed) => update(goal.id, changed) : add,
+          onSave: goal ? (changed) => update(goal.id, changed) : addAndShow,
         },
       });
     });
-  }, [loading, loadError, dates, add, update]);
+  }, [loading, loadError, dates, addAndShow, update]);
 
   const handleGoalPress = useCallback(
     (item: SavedDate) => {
@@ -318,11 +347,16 @@ export function DatesListScreen() {
               text: "삭제",
               style: "destructive",
               onPress: () =>
-                remove(item.id).catch(() =>
-                  Alert.alert(
-                    "목표를 삭제하지 못했어요",
-                    "잠시 뒤에 다시 시도해 주세요.",
-                  ),
+                remove(item.id).then(
+                  () =>
+                    AccessibilityInfo.announceForAccessibility(
+                      "목표를 삭제했어요",
+                    ),
+                  () =>
+                    Alert.alert(
+                      "목표를 삭제하지 못했어요",
+                      "잠시 뒤에 다시 시도해 주세요.",
+                    ),
                 ),
             },
           ],
@@ -476,7 +510,7 @@ export function DatesListScreen() {
           style={styles.addBtn}
           onPress={openAdd}
           accessibilityRole="button"
-          accessibilityLabel="목표 추가"
+          accessibilityLabel="목표 세우기"
         >
           <Ionicons name="add" size={ADD_ICON_SIZE} color={theme.homeInk} />
         </TouchableOpacity>
@@ -490,7 +524,14 @@ export function DatesListScreen() {
       ) : (
         <View style={styles.list}>
           <SectionList
+            ref={listRef}
             sections={sections}
+            // 아직 그리지 않은 줄은 자리를 모른다. 어림한 자리로 옮겨 그 근처를 그리게 한다
+            onScrollToIndexFailed={({ index, averageItemLength }) =>
+              listRef.current
+                ?.getScrollResponder()
+                ?.scrollTo({ y: averageItemLength * index, animated: false })
+            }
             keyExtractor={(item) => item.id}
             renderItem={renderItem}
             renderSectionHeader={renderSectionHeader}

@@ -5,6 +5,7 @@ import { LIST_PRESS_DELAY, PRESSED_OPACITY } from "../../constants/press";
 import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTheme } from "../../stores/themeStore";
 import type { Theme } from "../../theme";
+import { keepWords } from "../../utils/keepWords";
 import { StaticPicture } from "../common/StaticPicture";
 import {
   EMPTY_RIDGE_TOP,
@@ -123,9 +124,15 @@ export function EmptyGoalPath({
         <StaticPicture style={StyleSheet.absoluteFill} picture={picture} />
       </View>
       <LinearGradient colors={[color.top, color.bottom]} style={styles.content}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.subtitle} textBreakStrategy="balanced">
-          {subtitle}
+        <Text style={styles.title} accessibilityLabel={title}>
+          {keepWords(title)}
+        </Text>
+        <Text
+          style={styles.subtitle}
+          textBreakStrategy="balanced"
+          accessibilityLabel={subtitle}
+        >
+          {keepWords(subtitle)}
         </Text>
         <Pressable
           unstable_pressDelay={LIST_PRESS_DELAY}

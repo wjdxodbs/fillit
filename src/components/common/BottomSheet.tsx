@@ -13,6 +13,7 @@ import {
 type BottomSheetProps = {
   backdropOpacity: Animated.Value;
   translateY: Animated.Value;
+  sheetOpacity: Animated.Value;
   isShown: React.RefObject<boolean>;
   handleLayout: (event: LayoutChangeEvent) => void;
   close: () => void;
@@ -32,6 +33,7 @@ type BottomSheetProps = {
 export function BottomSheet({
   backdropOpacity,
   translateY,
+  sheetOpacity,
   isShown,
   handleLayout,
   close,
@@ -75,7 +77,13 @@ export function BottomSheet({
       </Animated.View>
       <Animated.View
         onLayout={handleLayout}
-        style={[styles.sheet, style, { transform: [{ translateY }] }]}
+        // 동작 줄이기를 켜면 보이기 전부터 제자리에 있어, 빠르게 두 번 누를 때 두 번째가 창의 버튼에 닿는다
+        onStartShouldSetResponderCapture={() => !isShown.current}
+        style={[
+          styles.sheet,
+          style,
+          { opacity: sheetOpacity, transform: [{ translateY }] },
+        ]}
       >
         {children}
       </Animated.View>

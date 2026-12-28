@@ -1,7 +1,7 @@
 import { getGoalProgress, hasBrokenDates } from "../utils/goalProgress";
 import type { SavedDate } from "../types";
 import { formatNearDate } from "../utils/dateUtils";
-import type { YearProgress } from "../utils/yearProgress";
+import { formatYearPercent, type YearProgress } from "../utils/yearProgress";
 import { readWidgetConfig } from "./widget-config";
 
 /** 위젯과 고르는 화면에 적는 말 */
@@ -32,8 +32,7 @@ export function getYearTexts({
 }: YearProgress): WidgetTexts {
   const title = `${year}년`;
   const detail = remaining === 0 ? "올해 마지막 날" : `${remaining}일 남음`;
-  // 홈처럼 100%에는 소수점을 붙이지 않는다
-  const number = gonePercent === 100 ? "100" : gonePercent.toFixed(1);
+  const number = formatYearPercent(gonePercent);
   return {
     title,
     detail,

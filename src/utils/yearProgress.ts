@@ -35,6 +35,10 @@ export function getYearProgress(date: Date): YearProgress {
   };
 }
 
+/** 화면과 스크린 리더, 위젯이 함께 쓰는 퍼센트 숫자. 0과 100에는 소수점을 붙이지 않는다 */
+export const formatYearPercent = (percent: number) =>
+  percent % 100 === 0 ? String(percent) : percent.toFixed(1);
+
 export type MonthSpan = {
   days: number;
   /** 그 달 1일 전까지 지난 일수 */

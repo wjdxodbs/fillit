@@ -39,6 +39,7 @@ import { useSavedDates } from "../hooks/useSavedDates";
 import { useTodayStr } from "../hooks/useTodayStr";
 import { useTheme } from "../stores/themeStore";
 import { fromDateStr, parseDateStr } from "../utils/dateUtils";
+import { keepWords } from "../utils/keepWords";
 import { getYearProgress } from "../utils/yearProgress";
 import {
   SETUP_HEADROOM,
@@ -102,11 +103,10 @@ function OptionCard({
           <View style={styles.cardTexts}>
             <View style={styles.cardTitleRow}>
               <Text
-                numberOfLines={1}
                 maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
                 style={styles.cardTitle}
               >
-                {texts.title}
+                {keepWords(texts.title)}
               </Text>
               {isCurrent && (
                 <View style={styles.currentSign}>
@@ -120,7 +120,7 @@ function OptionCard({
               maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
               style={styles.cardDetail}
             >
-              {detail}
+              {keepWords(detail)}
             </Text>
           </View>
         </View>
@@ -194,7 +194,7 @@ function SetupScreen({
   let emptyTexts = {
     title:
       dates.length > 0 ? "모든 깃발에 도착했어요" : "아직 목표가 없어요",
-    detail: "앱에서 목표를 추가하면 여기서 고를 수 있어요",
+    detail: "앱에서 목표를 세우면 여기서 고를 수 있어요",
   };
   if (loadError === "failed") {
     emptyTexts = {
@@ -271,16 +271,18 @@ function SetupScreen({
                 <StaticPicture style={BADGE_SIZE} picture={flagPicture} />
                 <Text
                   maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
+                  accessibilityLabel={emptyTexts.title}
                   style={styles.emptyTitle}
                 >
-                  {emptyTexts.title}
+                  {keepWords(emptyTexts.title)}
                 </Text>
                 <Text
                   maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
                   textBreakStrategy="balanced"
+                  accessibilityLabel={emptyTexts.detail}
                   style={styles.emptyText}
                 >
-                  {emptyTexts.detail}
+                  {keepWords(emptyTexts.detail)}
                 </Text>
               </View>
             )}

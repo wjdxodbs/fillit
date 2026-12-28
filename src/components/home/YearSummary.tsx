@@ -1,12 +1,18 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { MAX_FONT_SCALE } from "../../constants/fontScale";
 import { PRESSED_OPACITY } from "../../constants/press";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
 import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTheme } from "../../stores/themeStore";
 import type { Theme } from "../../theme";
-import type { YearProgress } from "../../utils/yearProgress";
+import { formatYearPercent, type YearProgress } from "../../utils/yearProgress";
 import { ThemeSelector } from "../ThemeSelector";
 
 const BUTTON_HEIGHT = 48;
@@ -102,12 +108,23 @@ export function YearSummary({
   );
   const [showsRemaining, setShowsRemaining] = useState(false);
 
-  const percent = showsRemaining ? progress.leftPercent : progress.gonePercent;
-  const unit = showsRemaining ? "남음" : "지남";
-  // 0%와 100%에는 소수점을 붙이지 않는다
-  const [whole, decimal] = (
-    percent % 100 === 0 ? String(percent) : percent.toFixed(1)
-  ).split(".");
+  const getPercent = (isRemaining: boolean) =>
+    formatYearPercent(
+      isRemaining ? progress.leftPercent : progress.gonePercent,
+    );
+  const getUnit = (isRemaining: boolean) => (isRemaining ? "남음" : "지남");
+  const percent = getPercent(showsRemaining);
+  const unit = getUnit(showsRemaining);
+  const [whole, decimal] = percent.split(".");
+  const show = (isRemaining: boolean) => {
+    setShowsRemaining(isRemaining);
+    // 숫자가 바뀐 것은 화면에만 나타나므로 스크린 리더에 알린다
+    if (isRemaining !== showsRemaining) {
+      AccessibilityInfo.announceForAccessibility(
+        `${getPercent(isRemaining)}% ${getUnit(isRemaining)}`,
+      );
+    }
+  };
   // 버튼이 줄어드는 작은 화면에서도 누르는 높이는 지킨다
   const buttonSlop = Math.max(0, (MIN_TOUCH_HEIGHT - BUTTON_HEIGHT * scale) / 2);
   const options = [
@@ -125,7 +142,7 @@ export function YearSummary({
       </View>
       <Pressable
         style={({ pressed }) => [styles.percent, pressed && styles.pressed]}
-        onPress={() => setShowsRemaining((shows) => !shows)}
+        onPress={() => show(!showsRemaining)}
         accessibilityRole="button"
         accessibilityLabel={`${percent}% ${unit}`}
         accessibilityHint={`${showsRemaining ? "지난" : "남은"} 비율로 바꿔요`}
@@ -150,7 +167,7 @@ export function YearSummary({
                 isActive && styles.buttonActive,
                 pressed && styles.pressed,
               ]}
-              onPress={() => setShowsRemaining(isRemaining)}
+              onPress={() => show(isRemaining)}
               hitSlop={{ top: buttonSlop, bottom: buttonSlop }}
               accessibilityRole="button"
               accessibilityLabel={`${label} ${days}일`}

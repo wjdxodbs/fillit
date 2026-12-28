@@ -8,7 +8,10 @@ import {
 } from "@shopify/react-native-skia";
 import { useIsFocused } from "@react-navigation/native";
 import { useReduceMotion } from "../../../hooks/useReduceMotion";
-import type { YearProgress } from "../../../utils/yearProgress";
+import {
+  formatYearPercent,
+  type YearProgress,
+} from "../../../utils/yearProgress";
 import type { Viewport } from "./backdrop";
 import { SCENE_DURATION, createGardenScene } from "./scene";
 
@@ -106,11 +109,15 @@ export function GardenScene({
   return (
     <Pressable
       style={StyleSheet.absoluteFill}
-      onPress={() => setReplayCount((count) => count + 1)}
-      accessibilityRole="imagebutton"
-      accessibilityLabel={`${progress.year}년 ${progress.gonePercent}% 지남, ${progress.day}일 지남, ${progress.remaining}일 남음`}
+      // 동작 줄이기를 켜면 눌러도 보여줄 연출이 없어 버튼이 아니라 그림이다
+      onPress={
+        reduceMotion ? undefined : () => setReplayCount((count) => count + 1)
+      }
+      focusable={!reduceMotion}
+      accessibilityRole={reduceMotion ? "image" : "imagebutton"}
+      accessibilityLabel={`${progress.year}년 ${formatYearPercent(progress.gonePercent)}% 지남, ${progress.day}일 지남, ${progress.remaining}일 남음`}
       accessibilityHint={
-        reduceMotion ? undefined : "텃밭이 자라는 모습을 다시 봐요"
+        reduceMotion ? undefined : "정원이 자라는 모습을 다시 봐요"
       }
     >
       {/*

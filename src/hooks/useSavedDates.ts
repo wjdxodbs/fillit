@@ -72,9 +72,13 @@ export function useSavedDates() {
     [readCurrent],
   );
 
+  /** 새 목표의 id를 돌려준다 */
   const add = useCallback(
-    (input: GoalInput) =>
-      save((current) => [...current, { id: generateId(), ...input }]),
+    async (input: GoalInput) => {
+      const id = generateId();
+      await save((current) => [...current, { id, ...input }]);
+      return id;
+    },
     [save],
   );
 

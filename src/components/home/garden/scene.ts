@@ -14,8 +14,8 @@ import { createIsland } from "./island";
 
 /** 눈이나 꽃잎이 흩날리기 시작하는 높이. 그 위에는 글자가 있다 */
 const PARTICLES_TOP = 270;
-/** 하늘의 움직임까지 모두 멈추는 시각(초) */
-export const SCENE_DURATION = 6;
+/** 하늘의 움직임까지 모두 멈추는 시각(초). 저절로 5초 넘게 움직이면 멈추는 버튼이 있어야 한다(WCAG 2.2.2) */
+export const SCENE_DURATION = 4.5;
 
 type SceneOptions = {
   progress: YearProgress;

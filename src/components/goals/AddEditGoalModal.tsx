@@ -274,7 +274,10 @@ export function AddEditGoalModal({
     // 닫히는 사이 앱이 꺼져도 저장한 목표가 다시 열리지 않게 한다
     writeGoalDraft(null);
     // 닫히는 동안 또 저장되지 않게 잠근 채로 닫는다
-    close(offerNotifications);
+    close(() => {
+      AccessibilityInfo.announceForAccessibility("목표를 저장했어요");
+      offerNotifications();
+    });
   };
 
   const renderDateBox = (box: DateField, label: string, dateStr: string) => {

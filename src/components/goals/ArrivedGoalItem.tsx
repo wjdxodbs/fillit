@@ -10,6 +10,7 @@ import type { Theme } from "../../theme";
 import type { SavedDate } from "../../types";
 import { formatNearDate, parseDateStr } from "../../utils/dateUtils";
 import { hasBrokenDates } from "../../utils/goalProgress";
+import { keepWords } from "../../utils/keepWords";
 import { BADGE_SIZE, createBadgePicture, type SceneDate } from "./scene/hills";
 
 const createStyles = (theme: Theme) =>
@@ -101,7 +102,7 @@ export const ArrivedGoalItem = React.memo(function ArrivedGoalItem({
           <Text style={styles.title} numberOfLines={1}>
             {item.title}
           </Text>
-          <Text style={styles.date}>{dateLabel}</Text>
+          <Text style={styles.date}>{keepWords(dateLabel)}</Text>
         </View>
         <View style={styles.menuIcon}>
           <Ionicons name="ellipsis-vertical" size={18} color={theme.goalInk} />
