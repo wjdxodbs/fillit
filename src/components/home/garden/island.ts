@@ -375,53 +375,51 @@ function drawGround(b: Brush, grass: string) {
   }
 }
 
-function drawMonthSigns(
+function drawMonthSign(
   b: Brush,
-  currentMonth: number,
+  month: number,
+  isCurrent: boolean,
   isDark: boolean,
   font: SkFont | null,
 ) {
-  for (let month = 0; month < 12; month++) {
-    const [x, y] = iso(plotX(month) - 0.1, plotY(month) + PLOT_ROWS + 0.1);
-    const isCurrent = month === currentMonth;
-    const width = isCurrent ? 23 : 19;
-    const height = isCurrent ? 18 : 15;
-    const top = y - (isCurrent ? 26 : 20);
-    if (isDark) {
-      b.glow(
-        x,
-        top + 8,
-        isCurrent ? 30 : 20,
-        isCurrent ? "rgba(255,120,140,0.4)" : "rgba(255,214,120,0.5)",
-        isCurrent ? "rgba(255,120,140,0)" : "rgba(255,214,120,0)",
-      );
-    }
-    b.line(
-      [
-        [x, y],
-        [x, top + height - 2],
-      ],
-      "#5b3315",
-      2.4,
+  const [x, y] = iso(plotX(month) - 0.1, plotY(month) + PLOT_ROWS + 0.1);
+  const width = isCurrent ? 23 : 19;
+  const height = isCurrent ? 18 : 15;
+  const top = y - (isCurrent ? 26 : 20);
+  if (isDark) {
+    b.glow(
+      x,
+      top + 8,
+      isCurrent ? 30 : 20,
+      isCurrent ? "rgba(255,120,140,0.4)" : "rgba(255,214,120,0.5)",
+      isCurrent ? "rgba(255,120,140,0)" : "rgba(255,214,120,0)",
     );
-    b.roundRect(
-      x - width / 2,
-      top,
-      width,
-      height,
-      4.5,
-      isCurrent ? TODAY_COLOR : isDark ? "#ffe3a1" : SIGN_COLORS.face,
+  }
+  b.line(
+    [
+      [x, y],
+      [x, top + height - 2],
+    ],
+    "#5b3315",
+    2.4,
+  );
+  b.roundRect(
+    x - width / 2,
+    top,
+    width,
+    height,
+    4.5,
+    isCurrent ? TODAY_COLOR : isDark ? "#ffe3a1" : SIGN_COLORS.face,
+  );
+  if (font) {
+    font.setSize(isCurrent ? 15 : 14);
+    b.text(
+      String(month + 1),
+      x,
+      top + height / 2,
+      isCurrent ? "#2b0410" : SIGN_COLORS.ink,
+      font,
     );
-    if (font) {
-      font.setSize(isCurrent ? 15 : 14);
-      b.text(
-        String(month + 1),
-        x,
-        top + height / 2,
-        isCurrent ? "#2b0410" : SIGN_COLORS.ink,
-        font,
-      );
-    }
   }
 }
 
@@ -480,7 +478,7 @@ type IslandOptions = {
 const ISLAND_BOUNDS = Skia.XYWHRect(-20, 250, FRAME_WIDTH + 40, 390);
 
 /**
- * 섬을 달 단위 이미지로 구워 두고, 프레임마다 이미지만 옮겨 그리는 함수를 돌려준다.
+ * 섬을 달 단위 이미지로 구워 두고, 프레임마다 주로 그 이미지를 옮겨 그리는 함수를 돌려준다.
  */
 export function createIsland({
   months,
@@ -543,7 +541,7 @@ export function createIsland({
     .map((cells, month) =>
       bakeRising(createPlotClip(month), (b) => drawCells(b, cells)),
     );
-  // 오늘 칸은 따로 움직이므로 그 달을 오늘의 뒤쪽과 앞쪽으로 나눈다
+  // 뒤로 퍼지는 빛이 앞쪽 작물을 흐리지 않게 그 달을 오늘의 뒤쪽과 앞쪽으로 나눈다
   const currentClip = createPlotClip(currentMonth);
   const behindToday = bakeRising(currentClip, (b) =>
     drawCells(b, currentCells.slice(0, todayIndex)),
@@ -586,11 +584,17 @@ export function createIsland({
       allCells
         .slice(currentMonth + 1)
         .forEach((cells) => drawCells(tinted, cells));
-      drawMonthSigns(b, currentMonth, isDark, font);
+      months.forEach((_, month) => {
+        if (month !== currentMonth) drawMonthSign(b, month, false, isDark, font);
+      });
       drawForeground(b);
     },
     ISLAND_BOUNDS,
     grid,
+  );
+  // 이번 달 팻말만 오늘 칸과 깃발보다 앞에 그려야 해서 따로 둔다. 도형이 적어 이미지로 굽지 않는다
+  const currentSign = record((b) =>
+    drawMonthSign(b, currentMonth, true, isDark, font),
   );
 
   const flag = bake(
@@ -658,21 +662,13 @@ export function createIsland({
       drawRising(b, past, monthProgress(month), MONTH_DEPTH),
     );
     drawRising(b, behindToday, monthProgress(currentMonth), MONTH_DEPTH);
-    // 오늘 칸의 빛이 오늘 칸과 팻말을 흐리지 않도록 먼저 그린다
+    // 뒤로 퍼지는 빛이 앞쪽 작물과 팻말, 오늘 칸을 흐리지 않도록 먼저 그린다
     drawTodayLight(halo);
-    drawRising(b, todayColumn, todayProgress, TODAY_HEIGHT);
     drawRising(b, beforeToday, monthProgress(currentMonth), MONTH_DEPTH);
-    // 칸의 모서리가 빛에 묻히지 않게 지금 솟아 있는 만큼의 칸은 빼고 비춘다
-    b.canvas.save();
-    b.canvas.clipPath(
-      createClip(todayCell.x, todayCell.y, 1, 1, TODAY_HEIGHT - lift),
-      ClipOp.Difference,
-      true,
-    );
     drawTodayLight(spill);
-    b.canvas.restore();
     drawLayer(b, foreground);
-    if (todayProgress === 0) return;
+    // 원근대로면 앞쪽 작물과 팻말 뒤지만, 오늘이 가려지지 않게 이번 달 팻말만 앞에 둔다
+    drawRising(b, todayColumn, todayProgress, TODAY_HEIGHT);
 
     // 깃발은 솟아오르는 칸의 윗면을 따라 올라가며 커진다
     const flagScale = clamp((seconds - FLAG_START) / FLAG_RISE);
@@ -685,6 +681,7 @@ export function createIsland({
       drawLayer(b, flag);
     }
     b.canvas.restore();
+    b.canvas.drawPicture(currentSign);
 
     const spread = clamp((seconds - SPARKLE_START) / SPARKLE_DURATION);
     if (spread > 0 && spread < 1) {
