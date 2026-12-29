@@ -63,7 +63,13 @@ function withFillitReceiver(config) {
   });
 }
 
-/** 쓰던 내용을 지키고, 위젯을 고르는 화면을 앱처럼 세로로 고정 */
+// Android 16은 태블릿이나 펼친 폴더블에서 세로 고정을 무시한다. targetSdk 36까지만 이 값으로 되돌릴 수 있다
+const KEEP_PORTRAIT = {
+  "android:name": "android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY",
+  "android:value": "true",
+};
+
+/** 쓰던 내용을 지키고, 모든 화면을 세로로 고정 */
 function withFillitActivities(config) {
   return withAndroidManifest(config, (config) => {
     const app = AndroidConfig.Manifest.getMainApplicationOrThrow(
@@ -81,6 +87,12 @@ function withFillitActivities(config) {
       "android:configChanges": MAIN_CONFIG_CHANGES,
       "android:screenOrientation": "portrait",
     });
+    app.property = [
+      ...(app.property ?? []).filter(
+        ({ $ }) => $["android:name"] !== KEEP_PORTRAIT["android:name"],
+      ),
+      { $: KEEP_PORTRAIT },
+    ];
     return config;
   });
 }
