@@ -75,12 +75,33 @@ module.exports = {
         // Android 12와 13에서 목표 알림과 자정 위젯 갱신이 제시간에 온다. 14부터는 사용자가 켜야 한다
         "SCHEDULE_EXACT_ALARM",
       ],
-      // 템플릿이 넣지만 쓰지 않는 권한
+      // 템플릿과 라이브러리가 넣지만 쓰지 않는 권한
       blockedPermissions: [
         "READ_EXTERNAL_STORAGE",
         "WRITE_EXTERNAL_STORAGE",
         "SYSTEM_ALERT_WINDOW",
-      ].map((name) => `android.permission.${name}`),
+        // 서버가 보내는 푸시. 목표 알림은 폰 안에서 예약한다
+        "com.google.android.c2dm.permission.RECEIVE",
+        // 어떤 링크로 설치했는지 확인
+        "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+        // 앱 아이콘의 배지 숫자. 제조사마다 권한이 다르다
+        "READ_APP_BADGE",
+        "com.anddoes.launcher.permission.UPDATE_COUNT",
+        "com.htc.launcher.permission.READ_SETTINGS",
+        "com.htc.launcher.permission.UPDATE_SHORTCUT",
+        "com.huawei.android.launcher.permission.CHANGE_BADGE",
+        "com.huawei.android.launcher.permission.READ_SETTINGS",
+        "com.huawei.android.launcher.permission.WRITE_SETTINGS",
+        "com.majeur.launcher.permission.UPDATE_BADGE",
+        "com.oppo.launcher.permission.READ_SETTINGS",
+        "com.oppo.launcher.permission.WRITE_SETTINGS",
+        "com.sec.android.provider.badge.permission.READ",
+        "com.sec.android.provider.badge.permission.WRITE",
+        "com.sonyericsson.home.permission.BROADCAST_BADGE",
+        "com.sonymobile.home.permission.PROVIDER_INSERT_BADGE",
+        "me.everything.badger.permission.BADGE_COUNT_READ",
+        "me.everything.badger.permission.BADGE_COUNT_WRITE",
+      ],
     },
     // 시스템이 3버튼 자리에 덮는 반투명 막을 끈다. 땅의 흙색이 버튼 자리까지 이어져야 한다
     androidNavigationBar: {
