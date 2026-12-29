@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { HOME_SIDE_MARGIN, useHomeLayout } from "../hooks/useHomeLayout";
 import { useTodayStr } from "../hooks/useTodayStr";

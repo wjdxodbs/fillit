@@ -1,4 +1,3 @@
-import React from "react";
 import { Linking } from "react-native";
 import { getStateFromPath, type LinkingOptions } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";

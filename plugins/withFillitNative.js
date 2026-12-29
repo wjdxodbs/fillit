@@ -4,6 +4,7 @@ const {
   withAndroidColorsNight,
   withAndroidManifest,
   withAndroidStyles,
+  withGradleProperties,
   withMainActivity,
   withMainApplication,
   withDangerousMod,
@@ -122,6 +123,34 @@ function withFillitStyles(config) {
   });
 }
 
+const GRADLE_PROPERTIES = {
+  // Windows에서 C++ 중간 파일의 경로가 길이 한도를 넘으면 빌드가 멈춘다. CMake가 경로를 줄이게 둔다
+  "expo.android.cmakeObjectPathMax": "0",
+  // 쓰지 않는 코드와 리소스를 출시용 빌드에서 뺀다
+  "android.enableMinifyInReleaseBuilds": "true",
+  "android.enableShrinkResourcesInReleaseBuilds": "true",
+  // 위젯 라이브러리가 쓰는 WorkManager의 보존 규칙이 옛 방식이다. 켜 두면 R8이 생성자를 지워 앱이 켜지자마자 종료된다
+  "android.r8.strictFullModeForKeepRules": "false",
+  // 앱에 GIF와 WebP 이미지가 없어 RN의 디코더를 뺀다. <Image>로 쓰게 되면 다시 켠다
+  "expo.gif.enabled": "false",
+  "expo.webp.enabled": "false",
+};
+
+/** gradle.properties에 빌드 설정을 적는다 */
+function withFillitGradleProperties(config) {
+  return withGradleProperties(config, (config) => {
+    config.modResults = [
+      ...config.modResults.filter(({ key }) => !(key in GRADLE_PROPERTIES)),
+      ...Object.entries(GRADLE_PROPERTIES).map(([key, value]) => ({
+        type: "property",
+        key,
+        value,
+      })),
+    ];
+    return config;
+  });
+}
+
 /** 파일에서 marker를 찾아 바로 뒤에 code를 넣는다. 자리가 없으면 조용히 빠지지 않게 멈춘다 */
 function insertAfter(contents, marker, code) {
   if (contents.includes(code)) return contents;
@@ -183,6 +212,7 @@ module.exports = (config) =>
     withFillitReceiver,
     withFillitActivities,
     withFillitStyles,
+    withFillitGradleProperties,
     withFillitMainApplication,
     withFillitMainActivity,
     withFillitReceiverFile,

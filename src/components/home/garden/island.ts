@@ -107,7 +107,7 @@ function createClip(
     iso(x, y, skyHeight),
     iso(x, y + height, skyHeight),
   ];
-  return Skia.Path.Make().addPoly(
+  return Skia.Path.Polygon(
     outline.map(([px, py]) => ({ x: px, y: py })),
     true,
   );

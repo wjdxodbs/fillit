@@ -5,7 +5,6 @@ paths:
   - "app.config.js"
   - "/index.ts"
   - "src/AppContent.tsx"
-  - "src/hooks/useLightSystemButtons.ts"
   - "src/navigation/GroundTabBar.tsx"
   - "src/navigation/RootTabNavigator.tsx"
 ---
@@ -50,10 +49,11 @@ paths:
 
 - `App` 밖의 별도 activity에서 돈다. `SafeAreaProvider`와 `useJuaFont`를 따로 두어야 하고, React Navigation의 훅을 쓰면 앱이 강제 종료된다.
 - 뒤로 가기를 직접 처리한다. 아니면 뒤에 켜져 있는 앱이 받는다.
-- 위젯은 `requestWidgetUpdateById`로 그린다. 화면이 받는 `renderWidget` prop을 쓰지 말 것. 설치된 버전(0.20.1)에서는 무엇을 넘겨도 그려지지 않는다.
+- 위젯은 `requestWidgetUpdateById`로 그린다. 화면이 받는 `renderWidget` prop은 화면이 열린 때의 크기를 쓰므로 쓰지 않는다.
 
 ## 위젯 누르기와 딥링크
 
+- `react-native-android-widget`은 0.24에 둔다. 0.25.0부터 0.26.1까지는 위젯을 그린 뒤 크기 정보가 바뀌면 다시 그릴 때까지 누름을 무시한다. 내비게이션 방식만 바꿔도 그렇게 된다. 올리면 3버튼과 제스처를 바꾼 뒤 위젯이 눌리는지 확인한다.
 - `clickAction="OPEN_URI"`로 `fillit://` 주소를 연다. 목표 위젯은 목표 목록을 연다.
 - `linking` 설정에서 `Dates`의 `alias`인 `DateDetail`을 지우지 말 것. 상세 화면을 없애기 전에 그려진 위젯이 이 주소를 연다.
 
@@ -67,6 +67,7 @@ paths:
   - 글자 크기를 바꾸면 React Native가 옛 크기로 글자를 재서 앱을 다시 켤 때까지 글자가 잘린다. 이 설정은 잘리는 범위를 다시 그린 글자로 줄일 뿐이다.
   - 화면 밀도(density)는 일부러 뺐다. Skia가 앱을 다시 켤 때까지 옛 밀도를 쓴다.
 - 위젯 설정 화면을 세로로 고정하고, 앱이 그려지기 전의 배경색과 확인 창의 버튼 색을 정한다.
+- `gradle.properties`에 빌드 설정을 적는다(`GRADLE_PROPERTIES`). `cmakeObjectPathMax`를 빼면 Windows에서 경로가 길어 C++ 빌드가 멈춘다. 출시용 빌드에서는 R8이 쓰지 않는 코드와 리소스를 뺀다. `strictFullModeForKeepRules`를 빼면 앱이 켜지자마자 종료된다. 네이티브 라이브러리를 더하거나 올리면 출시용 빌드로 확인한다. RN의 GIF와 WebP 디코더도 빼 두었다.
 
 지킬 것:
 
@@ -85,7 +86,8 @@ paths:
 
 ## 시스템 버튼 색
 
-- `GroundTabBar`와 위젯 설정 화면은 [useLightSystemButtons](../../src/hooks/useLightSystemButtons.ts)로 버튼을 늘 밝게 한다. 흙이 두 테마에서 모두 어둡기 때문이다.
-- Android 10 이상에서만 한다. 그 아래에서는 시스템이 바를 직접 칠한다.
-- 시스템 테마가 바뀌면 Android가 색을 되돌리므로 effect가 `useColorScheme()`에도 의존한다.
-- `app.config.js`의 `androidNavigationBar.enforceContrast: false`는 Android가 3버튼 뒤에 까는 어두운 막을 없앤다. 네이티브 설정이다.
+`app.config.js`의 `expo-navigation-bar` 플러그인(네이티브 설정)과 `AppContent`의 `<NavigationBar>`가 정한다.
+
+- `style: "light"`는 버튼을 늘 밝게 한다. 흙이 두 테마에서 모두 어둡기 때문이다.
+- `enforceContrast: false`는 Android가 3버튼 뒤에 까는 어두운 막을 없앤다. 이 값이 true면 React Native가 버튼 색을 시스템 테마에 맞춰 다시 바꾼다.
+- Android 9 이하에서는 React Native가 라이트 모드의 버튼을 어둡게 바꿔 흙에 묻히므로 `<NavigationBar style="light" />`로 되돌린다. 위젯 설정 화면은 React Native가 바를 직접 칠하게 둔다.

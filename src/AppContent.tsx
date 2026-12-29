@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { AppState, View } from "react-native";
+import { NavigationBar } from "expo-navigation-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
@@ -131,6 +132,8 @@ export function AppContent() {
       onStateChange={closeSheets}
     >
       <StatusBar style={isDark ? "light" : "dark"} />
+      {/* Android 9 이하는 네이티브 설정의 버튼 색을 React Native가 어둡게 바꿔 흙에 묻힌다 */}
+      <NavigationBar style="light" />
       <View style={{ flex: 1, backgroundColor: theme.background }}>
         <SheetHost>
           <RootTabNavigator />

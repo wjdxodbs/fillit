@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import {
   StyleSheet,
   Text,
@@ -19,7 +19,6 @@ import { SIGN_COLORS } from "../constants/gardenPalette";
 import { PRESSED_OPACITY } from "../constants/press";
 import { useHomeLayout } from "../hooks/useHomeLayout";
 import { JUA_FONT } from "../hooks/useJuaFont";
-import { useLightSystemButtons } from "../hooks/useLightSystemButtons";
 import { useTodayStr } from "../hooks/useTodayStr";
 import { useTheme } from "../stores/themeStore";
 import { fromDateStr } from "../utils/dateUtils";
@@ -49,8 +48,6 @@ export function GroundTabBar({ state, navigation }: BottomTabBarProps) {
       selected: state.index,
     });
   }, [todayStr, frame.width, insets.bottom, scale, isDark, state.index]);
-
-  useLightSystemButtons();
 
   return (
     <View

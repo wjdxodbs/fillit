@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   Alert,
@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
   useWindowDimensions,
+  type TextInputInstance,
 } from "react-native";
 import {
   useSafeAreaFrame,
@@ -86,7 +87,7 @@ export function AddEditGoalModal({
   draft,
   onSave,
 }: AddEditGoalModalProps) {
-  const titleRef = useRef<TextInput>(null);
+  const titleRef = useRef<TextInputInstance>(null);
   const { close, headingRef, ...sheet } = useBottomSheet(
     closeForm,
     // 올라오는 중에 키보드를 띄우면 움직임이 끊긴다

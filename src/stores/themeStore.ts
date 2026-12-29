@@ -26,7 +26,7 @@ const useThemeStore = create<ThemeStore>()(
 
 // 삭제 확인처럼 폰이 그리는 창도 앱의 테마를 따르게 한다. 저장해 둔 테마를 읽었을 때도 불린다
 useThemeStore.subscribe(({ themeMode }) =>
-  Appearance.setColorScheme(themeMode === "system" ? null : themeMode),
+  Appearance.setColorScheme(themeMode === "system" ? "unspecified" : themeMode),
 );
 
 export function useTheme(): {

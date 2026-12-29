@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { CROP_COLORS } from "../../constants/gardenPalette";
 import { JUA_FONT } from "../../hooks/useJuaFont";

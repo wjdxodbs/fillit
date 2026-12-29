@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import {
   Pressable,
   ScrollView,
@@ -34,7 +34,6 @@ import {
 import { LIST_PRESS_DELAY } from "../constants/press";
 import { HOME_SIDE_MARGIN } from "../hooks/useHomeLayout";
 import { JUA_FONT, useJuaFont } from "../hooks/useJuaFont";
-import { useLightSystemButtons } from "../hooks/useLightSystemButtons";
 import { useSavedDates } from "../hooks/useSavedDates";
 import { useTodayStr } from "../hooks/useTodayStr";
 import { useTheme } from "../stores/themeStore";
@@ -137,7 +136,6 @@ function SetupScreen({
   const { width } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const isFontReady = useJuaFont();
-  useLightSystemButtons();
   const { dates, loading, loadError } = useSavedDates();
   const { current, finishWith, cancel } = useWidgetConfiguration({
     widgetInfo,

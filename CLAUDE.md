@@ -14,7 +14,7 @@
 
 - 화면 문구와 주석은 한국어로 쓴다.
 - 플랫폼은 Android와 iOS이고, 위젯은 Android에만 있다. iOS에서 실행해 확인한 기록은 없다.
-- Expo SDK 54, React Native 0.81을 쓴다.
+- Expo SDK 58, React Native 0.88을 쓴다.
 - 평소 JS 개발은 `npx expo start`(플래그 없이)와 Expo Go로 할 수 있다.
 - 위젯과 네이티브 코드는 `npm run android`로 만든 빌드나 preview APK에서만 확인할 수 있다.
 - `--dev-client`로 켜면 Expo Go가 아니라 개발용 빌드를 찾는다. 플래그를 빼고 다시 켜거나 터미널에서 `s`를 누른다.
@@ -30,8 +30,8 @@ npx expo prebuild --platform android --clean   # android/ 폴더를 다시 만�
 ```
 
 - `plugins/`나 `app.config.js`의 네이티브 설정을 바꿨으면 `prebuild --clean`을 먼저 실행한다. `npm run android`는 `android/`가 이미 있으면 옛 설정 그대로 빌드한다.
-- `prebuild --clean`은 `android/`를 지우고 새로 만들므로 그 안에서 직접 고친 내용은 사라진다.
-- USB로 연결한 Android 폰에는 `npm start` 터미널에서 `a`를 누르면 `adb reverse tcp:8081 tcp:8081`이 자동으로 걸린다. 케이블을 다시 꽂았으면 `a`를 다시 누르거나 이 명령을 직접 실행한다. 다만 Expo Go는 기본으로 PC의 LAN 주소로 접속하므로, 같은 Wi-Fi가 아니면 `npx expo start --localhost`로 켜고 `a`를 누른다.
+- `prebuild`는 `--clean`을 빼도 `android/`를 지우고 새로 만들므로 그 안에서 직접 고친 내용은 사라진다.
+- USB로 연결한 Android 폰에는 `npm start` 터미널에서 `a`를 누르면 `adb reverse tcp:8081 tcp:8081`이 자동으로 걸린다. 케이블을 다시 꽂았으면 `a`를 다시 누르거나 이 명령을 직접 실행한다. 다만 Expo Go는 기본으로 PC의 LAN 주소로 접속하므로, 같은 Wi-Fi가 아니면 `npx expo start --localhost`로 켜고 `a`를 누른다. 에뮬레이터에서 `npm run android`로 만든 앱을 쓸 때는 `--localhost`로 켜지 말 것. 서버가 에뮬레이터의 접속을 거절한다(403).
 
 빌드 프로필(`eas.json`):
 

@@ -4,7 +4,7 @@ import {
   Animated,
   useWindowDimensions,
   type LayoutChangeEvent,
-  type Text,
+  type TextInstance,
 } from "react-native";
 
 // Skia 화면은 글자보다 늦게 준비된다. 바로 올리면 글자만 먼저 올라온다
@@ -20,7 +20,7 @@ export function useBottomSheet(onClosed: () => void, onOpened?: () => void) {
   /** 동작 줄이기를 켰으면 미끄러지는 대신 제자리에서 흐려졌다 나타난다 */
   const isMotionReduced = useRef(false);
   /** 창의 제목 글자에 단다 */
-  const headingRef = useRef<Text>(null);
+  const headingRef = useRef<TextInstance>(null);
   const isOpened = useRef(false);
   /** 다 올라왔는지 */
   const isShown = useRef(false);

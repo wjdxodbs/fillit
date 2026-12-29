@@ -631,11 +631,12 @@ export function drawHill(
 
 /** 깃발을 세울 자리. drawGoalFlag와 같은 모양의 점선이다 */
 function drawPlannedFlag(b: Brush, isDark: boolean) {
-  const path = Skia.Path.Make()
+  const path = Skia.PathBuilder.Make()
     .moveTo(-7, 1)
     .lineTo(-7, -30)
     .lineTo(17, -22)
-    .lineTo(-6, -13);
+    .lineTo(-6, -13)
+    .detach();
   const paint = Skia.Paint();
   paint.setAntiAlias(true);
   paint.setStyle(PaintStyle.Stroke);

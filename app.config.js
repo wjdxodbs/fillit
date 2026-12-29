@@ -54,7 +54,6 @@ module.exports = {
     orientation: "portrait",
     icon: "./assets/logo.png",
     userInterfaceStyle: "automatic",
-    newArchEnabled: true,
     ios: {
       supportsTablet: true,
     },
@@ -66,7 +65,6 @@ module.exports = {
         monochromeImage: "./assets/adaptive-monochrome.png",
         backgroundColor: LOGO_BACKGROUND,
       },
-      edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
       package: "com.wjdxodbs.fillit",
       permissions: [
@@ -103,10 +101,6 @@ module.exports = {
         "me.everything.badger.permission.BADGE_COUNT_WRITE",
       ],
     },
-    // 시스템이 3버튼 자리에 덮는 반투명 막을 끈다. 땅의 흙색이 버튼 자리까지 이어져야 한다
-    androidNavigationBar: {
-      enforceContrast: false,
-    },
     plugins: [
       // 같은 파일을 고치는 플러그인은 뒤에 적은 것부터 실행된다. 아래의 위젯 플러그인이 넣은 화면을 고치므로 맨 앞에 둔다
       "./plugins/withFillitNative.js",
@@ -119,6 +113,15 @@ module.exports = {
           backgroundColor: LOGO_BACKGROUND,
           // 홈의 밤하늘색. 그림을 빼면 하늘색이 깔린 라이트용 그림이 쓰인다
           dark: { image: SPLASH_IMAGE, backgroundColor: "#0E1740" },
+        },
+      ],
+      [
+        "expo-navigation-bar",
+        {
+          // 시스템이 3버튼 자리에 덮는 반투명 막을 끈다. 땅의 흙색이 버튼 자리까지 이어져야 한다
+          enforceContrast: false,
+          // 흙은 테마와 상관없이 어두워 버튼을 늘 밝게 한다
+          style: "light",
         },
       ],
       ["react-native-android-widget", widgetConfig],

@@ -62,7 +62,7 @@ function parseColor(color: string): SkColor {
 }
 
 function toPath(points: Point[], close: boolean) {
-  return Skia.Path.Make().addPoly(
+  return Skia.Path.Polygon(
     points.map(([x, y]) => ({ x, y })),
     close,
   );

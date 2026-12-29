@@ -15,7 +15,6 @@ paths:
   - "src/constants/gardenPalette.ts"
   - "src/theme.ts"
   - "src/stores/themeStore.ts"
-  - "metro.config.js"
 ---
 
 # 그림과 색
@@ -23,7 +22,8 @@ paths:
 ## Skia
 
 - `<Canvas>`를 쓰지 말 것. Skia가 JS 스레드에서 그리게 되어 Android에서 앱이 강제 종료될 수 있다. 첫 렌더부터 그림을 넣은 `SkiaPictureView`를 쓴다.
-- `react-native-reanimated` 없이 쓴다. Skia의 동영상 모듈은 불러오는 순간 Reanimated를 부르므로 [metro.config.js](../../metro.config.js)가 빈 모듈로 바꾼다.
+- `react-native-reanimated` 없이 쓴다. Skia에서 Reanimated가 필요한 기능(동영상, 애니메이션 훅)은 쓰지 말 것.
+- 경로는 `Skia.PathBuilder.Make()`로 만들고 `detach()`로 꺼낸다. `SkPath`는 만든 뒤에 고칠 수 없다. 다각형은 `Skia.Path.Polygon`을 쓴다.
 - 부모가 자주 다시 렌더되면 [StaticPicture](../../src/components/common/StaticPicture.tsx)를 쓴다. `React.memo`로 감싼 `SkiaPictureView`다. 그냥 쓰면 부모가 렌더될 때마다 같은 그림을 다시 그린다.
 - Skia 뷰는 가장자리에서 그림을 자른다. 밖으로 나오는 식물이나 깃발이 있으면 그림을 더 크게 잡는다(`FIELD_BLEED`).
 - Skia에는 대체 글꼴이 없어, 글꼴에 없는 글자는 나오지 않는다. `assets/fonts/Jua-Subset.ttf`에는 숫자, `.`, `%`, `지남음일오늘` 등 일부 글자만 있고 `GardenScene`에서 Skia로 그리는 글자에만 쓴다. 다른 글자를 그리려면 서브셋을 다시 만든다. RN 글자는 전체 글꼴 `Jua-Regular.ttf`를 쓴다.

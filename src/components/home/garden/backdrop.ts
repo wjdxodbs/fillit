@@ -115,7 +115,7 @@ export function drawCloud(
   color: string,
 ) {
   // 반투명이라 한 경로로 합쳐야 겹친 자리가 진해지지 않는다
-  const path = Skia.Path.Make();
+  const path = Skia.PathBuilder.Make();
   const puffs: [number, number, number][] = [
     [0, 0, 15],
     [17, -7, 19],
@@ -130,7 +130,7 @@ export function drawCloud(
   const paint = Skia.Paint();
   paint.setAntiAlias(true);
   paint.setColor(Skia.Color(color));
-  b.canvas.drawPath(path, paint);
+  b.canvas.drawPath(path.detach(), paint);
 }
 
 /** 구름을 구워 두고, 프레임마다 옆으로 흘려보내는 함수를 돌려준다. */
