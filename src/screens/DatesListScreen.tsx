@@ -6,7 +6,6 @@ import {
   useState,
 } from "react";
 import {
-  AccessibilityInfo,
   Alert,
   Pressable,
   SectionList,
@@ -36,6 +35,7 @@ import {
   type EmptyKind,
 } from "../components/goals/EmptyGoalPath";
 import { GoalListItem } from "../components/goals/GoalListItem";
+import { announce } from "../components/common/Announcer";
 import { StaticPicture } from "../components/common/StaticPicture";
 import {
   HERO_HILL,
@@ -348,10 +348,7 @@ export function DatesListScreen() {
               style: "destructive",
               onPress: () =>
                 remove(item.id).then(
-                  () =>
-                    AccessibilityInfo.announceForAccessibility(
-                      "목표를 삭제했어요",
-                    ),
+                  () => announce("목표를 삭제했어요"),
                   () =>
                     Alert.alert(
                       "목표를 삭제하지 못했어요",

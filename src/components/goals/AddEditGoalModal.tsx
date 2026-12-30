@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AccessibilityInfo,
   Alert,
   Keyboard,
   Pressable,
@@ -39,6 +38,7 @@ import { formatNearDate, parseDateStr } from "../../utils/dateUtils";
 import { getGoalProgress } from "../../utils/goalProgress";
 import { offerNotifications } from "../../utils/notifications";
 import { writeGoalDraft } from "../../utils/savedDatesStorage";
+import { announce } from "../common/Announcer";
 import { BottomSheet } from "../common/BottomSheet";
 import { HillBackdrop } from "./HillBackdrop";
 import { SimpleCalendar } from "./SimpleCalendar";
@@ -233,9 +233,7 @@ export function AddEditGoalModal({
       selectDate(dateStr);
       // 목표일이 비워지는 것은 화면에만 나타나므로 스크린 리더에 알린다
       if (field === "base" && targetDate && targetDate <= dateStr) {
-        AccessibilityInfo.announceForAccessibility(
-          "목표일은 시작일보다 뒤여야 해요. 다시 골라 주세요",
-        );
+        announce("목표일은 시작일보다 뒤여야 해요. 다시 골라 주세요");
       }
     },
     [selectDate, field, targetDate],
@@ -276,7 +274,7 @@ export function AddEditGoalModal({
     writeGoalDraft(null);
     // 닫히는 동안 또 저장되지 않게 잠근 채로 닫는다
     close(() => {
-      AccessibilityInfo.announceForAccessibility("목표를 저장했어요");
+      announce("목표를 저장했어요");
       offerNotifications();
     });
   };

@@ -14,6 +14,7 @@ import {
 } from "./utils/notifications";
 import { readSavedDates } from "./utils/savedDatesStorage";
 import { updateFillitWidgets } from "./widgets/widget-task-handler";
+import { Announcer } from "./components/common/Announcer";
 import { AddEditGoalModal } from "./components/goals/AddEditGoalModal";
 import { GoalItemMenu } from "./components/goals/GoalItemMenu";
 import { AppInfoSheet } from "./components/home/AppInfoSheet";
@@ -49,6 +50,7 @@ function SheetHost({ children }: SheetHostProps) {
       {isInfoOpen && <AppInfoSheet />}
       {menu && <GoalItemMenu {...menu} />}
       {form && <AddEditGoalModal {...form} />}
+      <Announcer />
     </>
   );
 }

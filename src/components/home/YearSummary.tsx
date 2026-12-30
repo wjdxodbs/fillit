@@ -1,11 +1,5 @@
 import { useMemo, useState } from "react";
-import {
-  AccessibilityInfo,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MAX_FONT_SCALE } from "../../constants/fontScale";
 import { PRESSED_OPACITY } from "../../constants/press";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";
@@ -13,6 +7,7 @@ import { JUA_FONT } from "../../hooks/useJuaFont";
 import { useTheme } from "../../stores/themeStore";
 import type { Theme } from "../../theme";
 import { formatYearPercent, type YearProgress } from "../../utils/yearProgress";
+import { announce } from "../common/Announcer";
 import { ThemeSelector } from "../ThemeSelector";
 
 const BUTTON_HEIGHT = 48;
@@ -120,9 +115,7 @@ export function YearSummary({
     setShowsRemaining(isRemaining);
     // 숫자가 바뀐 것은 화면에만 나타나므로 스크린 리더에 알린다
     if (isRemaining !== showsRemaining) {
-      AccessibilityInfo.announceForAccessibility(
-        `${getPercent(isRemaining)}% ${getUnit(isRemaining)}`,
-      );
+      announce(`${getPercent(isRemaining)}% ${getUnit(isRemaining)}`);
     }
   };
   // 버튼이 줄어드는 작은 화면에서도 누르는 높이는 지킨다

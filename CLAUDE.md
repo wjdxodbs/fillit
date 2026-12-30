@@ -64,7 +64,7 @@ npx expo prebuild --platform android --clean   # android/ 폴더를 다시 만�
 | [src/screens/](src/screens/) | 홈(`HomeScreen`)과 목표(`DatesListScreen`) |
 | [src/components/home/](src/components/home/) | 홈의 글자와 달 막대, 테마 시트, 앱 정보 시트. `garden/`은 정원 그림. 테마 시트를 여는 톱니 버튼은 `src/components/ThemeSelector.tsx`다 |
 | [src/components/goals/](src/components/goals/) | 목표 언덕, 목표 메뉴, 추가/수정 시트, 달력. `scene/`은 언덕과 밭 그림 |
-| [src/components/common/](src/components/common/) | `BottomSheet`(시트의 틀), `StaticPicture`(멈춘 Skia 그림) |
+| [src/components/common/](src/components/common/) | `BottomSheet`(시트의 틀), `StaticPicture`(멈춘 Skia 그림), `Announcer`(스크린 리더에 알리는 문장) |
 | [src/hooks/](src/hooks/), [src/stores/](src/stores/) | 목표 데이터는 `useSavedDates`, 테마와 열린 시트는 Zustand store |
 | [src/theme.ts](src/theme.ts), [src/constants/](src/constants/) | 테마 색, 그림의 색, 글자 크기 한도, 눌림 값, 라이선스 |
 | [src/utils/](src/utils/) | 저장, 알림, 날짜와 진행률 계산 |
@@ -82,6 +82,7 @@ npx expo prebuild --platform android --clean   # android/ 폴더를 다시 만�
 - [dateUtils](src/utils/dateUtils.ts): `toDateStr`, `parseDateStr`, `fromDateStr`, `addDays`, `addMonths`(옮긴 달에 그 날짜가 없으면 말일로 한다), `getDaysBetween`(양 끝을 모두 센다), `formatNearDate`(올해면 연도를 뺀다).
 - `parseDateStr`의 `month`는 **0부터** 센다. `new Date(year, month, day)`에 그대로 넘긴다.
 - [yearProgress](src/utils/yearProgress.ts), [goalProgress](src/utils/goalProgress.ts): 앱과 위젯이 함께 쓰는 진행률. 퍼센트를 내림해서, 올해는 12월 31일에만, 목표는 목표일부터 100%가 된다. 올해는 소수 한 자리까지 쓴다.
+- [announce](src/components/common/Announcer.tsx): 화면에 글자로 나타나지 않는 변화를 스크린 리더에 알린다. `AccessibilityInfo.announceForAccessibility`를 직접 쓰지 말 것. Android 16부터 스크린 리더가 무시할 수 있다.
 - [keepWords](src/utils/keepWords.ts): 여러 줄이 될 수 있는 한글을 띄어쓰기에서만 줄바꿈하게 한다. 보이지 않는 글자를 넣으므로 스크린 리더에는 원래 글자를 `accessibilityLabel`로 준다.
 
 스크롤되는 화면은 탭 바에 가리지 않게 아래 여백을 둔다(`TAB_BAR_SPACE`는 [useHomeLayout.ts](src/hooks/useHomeLayout.ts)에 있다):
