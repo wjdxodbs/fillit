@@ -157,7 +157,7 @@ function SetupScreen({
     () => createSetupSkyPicture(width, date),
     [width, date],
   );
-  const yearPicture = useMemo(createYearBadgePicture, []);
+  const yearPicture = useMemo(() => createYearBadgePicture(), []);
   const flagPicture = useMemo(() => createBadgePicture(NaN, date), [date]);
 
   const night = (color: string) => tintNight(color, isDark);

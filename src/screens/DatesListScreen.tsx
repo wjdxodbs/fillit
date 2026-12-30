@@ -11,7 +11,6 @@ import {
   SectionList,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
@@ -278,14 +277,16 @@ export function DatesListScreen() {
   // 목표일 순서로 놓이므로 새 목표가 화면 밖에 생길 수 있다. 창이 내려가기 전에 그 자리로 옮겨 둔다
   const listRef = useRef<SectionList<SavedDate, GoalSection>>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
+  const shownId = useRef<string | null>(null);
   const addAndShow = useCallback(
     async (input: GoalInput) => setAddedId(await add(input)),
     [add],
   );
   useEffect(() => {
     const index = active.findIndex(({ id }) => id === addedId);
-    if (index < 0) return;
-    setAddedId(null);
+    // 목록이 다시 바뀌어도 한 번만 옮긴다
+    if (index < 0 || shownId.current === addedId) return;
+    shownId.current = addedId;
     SCROLL_TIMES_MS.forEach((ms) =>
       setTimeout(
         () =>
@@ -502,15 +503,14 @@ export function DatesListScreen() {
             </Text>
           )}
         </View>
-        <TouchableOpacity
-          activeOpacity={PRESSED_OPACITY}
-          style={styles.addBtn}
+        <Pressable
+          style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}
           onPress={openAdd}
           accessibilityRole="button"
           accessibilityLabel="목표 세우기"
         >
           <Ionicons name="add" size={ADD_ICON_SIZE} color={theme.homeInk} />
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       {loading ? (

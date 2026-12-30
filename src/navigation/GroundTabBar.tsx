@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import {
+  Pressable,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   useWindowDimensions,
 } from "react-native";
@@ -72,19 +72,22 @@ export function GroundTabBar({ state, navigation }: BottomTabBarProps) {
             canPreventDefault: true,
           });
           if (!focused && !event.defaultPrevented) {
-            navigation.navigate(route.name as never);
+            navigation.navigate(route.name, route.params);
           }
         };
 
         return (
-          <TouchableOpacity
+          <Pressable
             key={route.key}
-            activeOpacity={PRESSED_OPACITY}
             onPress={onPress}
             accessibilityRole="tab"
             accessibilityLabel={label}
             accessibilityState={focused ? { selected: true } : {}}
-            style={[styles.tab, { paddingBottom: insets.bottom + signBottom }]}
+            style={({ pressed }) => [
+              styles.tab,
+              { paddingBottom: insets.bottom + signBottom },
+              pressed && styles.pressed,
+            ]}
           >
             <View
               style={[
@@ -102,7 +105,7 @@ export function GroundTabBar({ state, navigation }: BottomTabBarProps) {
               </Text>
               {focused && <View style={styles.nail} />}
             </View>
-          </TouchableOpacity>
+          </Pressable>
         );
       })}
     </View>
@@ -122,6 +125,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "flex-end",
     marginTop: GROUND_HEADROOM - LANDMARK_HEIGHT,
+  },
+  pressed: {
+    opacity: PRESSED_OPACITY,
   },
   label: {
     flexDirection: "row",

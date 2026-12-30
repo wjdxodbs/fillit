@@ -2,6 +2,7 @@ import { useCallback, useRef } from "react";
 import {
   AccessibilityInfo,
   Animated,
+  useAnimatedValue,
   useWindowDimensions,
   type LayoutChangeEvent,
   type TextInstance,
@@ -13,10 +14,11 @@ const OPEN_DELAY = 120;
 /** 열려 있는 동안만 화면에 두는 시트의 움직임. 다 열리면 onOpened, 다 닫히면 onClosed를 부른다 */
 export function useBottomSheet(onClosed: () => void, onOpened?: () => void) {
   // 시트의 높이를 재기 전까지 화면 밖에 둔다
-  const hiddenOffset = useRef(useWindowDimensions().height);
-  const backdropOpacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(hiddenOffset.current)).current;
-  const sheetOpacity = useRef(new Animated.Value(1)).current;
+  const { height } = useWindowDimensions();
+  const hiddenOffset = useRef(height);
+  const translateY = useAnimatedValue(height);
+  const backdropOpacity = useAnimatedValue(0);
+  const sheetOpacity = useAnimatedValue(1);
   /** 동작 줄이기를 켰으면 미끄러지는 대신 제자리에서 흐려졌다 나타난다 */
   const isMotionReduced = useRef(false);
   /** 창의 제목 글자에 단다 */

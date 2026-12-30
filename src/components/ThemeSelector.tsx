@@ -1,4 +1,4 @@
-import { StyleSheet, TouchableOpacity } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { PRESSED_OPACITY } from "../constants/press";
 import { useSheetStore } from "../stores/sheetStore";
@@ -13,16 +13,19 @@ type ThemeSelectorProps = {
 export function ThemeSelector({ size }: ThemeSelectorProps) {
   const { theme } = useTheme();
   return (
-    <TouchableOpacity
-      activeOpacity={PRESSED_OPACITY}
+    <Pressable
       onPress={() => useSheetStore.setState({ isThemeOpen: true })}
       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       accessibilityRole="button"
       accessibilityLabel="테마와 앱 정보"
-      style={[styles.trigger, { width: size, height: size }]}
+      style={({ pressed }) => [
+        styles.trigger,
+        { width: size, height: size },
+        pressed && styles.pressed,
+      ]}
     >
       <Ionicons name="settings-outline" size={size / 2} color={theme.homeInk} />
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -30,5 +33,8 @@ const styles = StyleSheet.create({
   trigger: {
     alignItems: "center",
     justifyContent: "center",
+  },
+  pressed: {
+    opacity: PRESSED_OPACITY,
   },
 });

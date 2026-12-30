@@ -33,7 +33,6 @@ export function useSavedDates() {
   }, []);
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       await readCurrent();
     } catch (e) {
@@ -46,6 +45,11 @@ export function useSavedDates() {
   }, [readCurrent]);
 
   useEffect(() => {
+    load();
+  }, [load]);
+
+  const reload = useCallback(() => {
+    setLoading(true);
     load();
   }, [load]);
 
@@ -106,7 +110,7 @@ export function useSavedDates() {
     dates,
     loading,
     loadError,
-    reload: load,
+    reload,
     add,
     update,
     remove,

@@ -1,6 +1,7 @@
 import { Alert, Linking, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
+import { AndroidImportance } from "expo-notifications";
 import type { SavedDate } from "../types";
 import { parseDateStr } from "./dateUtils";
 import { hasBrokenDates } from "./goalProgress";
@@ -13,7 +14,6 @@ const REMINDER_ID_SUFFIX = /_(d1|dday)$/;
 export async function setupNotificationChannel() {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
-      shouldShowAlert: true,
       shouldShowBanner: true,
       shouldShowList: true,
       shouldPlaySound: true,
@@ -23,7 +23,7 @@ export async function setupNotificationChannel() {
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync(GOAL_CHANNEL_ID, {
       name: "목표일 알림",
-      importance: Notifications.AndroidImportance.HIGH,
+      importance: AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
     });
   }
@@ -67,9 +67,7 @@ export async function areNotificationsOn(): Promise<boolean> {
     Notifications.getNotificationChannelAsync(GOAL_CHANNEL_ID),
   ]);
   // 폰 설정에서 "목표일 알림"만 꺼 둘 수도 있다
-  return (
-    granted && channel?.importance !== Notifications.AndroidImportance.NONE
-  );
+  return granted && channel?.importance !== AndroidImportance.NONE;
 }
 
 /** 권한 창을 띄우고, 더는 뜨지 않으면 폰의 앱 설정을 연다 */

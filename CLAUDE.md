@@ -25,6 +25,7 @@
 npm start              # 개발 서버 (Expo Go)
 npm run android        # Android 네이티브 빌드, 설치, 실행 (JDK 17 필요)
 npx tsc --noEmit       # 타입 검사. 테스트 러너는 없다
+npm run lint           # React와 Expo의 공식 규칙 검사 (ESLint)
 npm run build:apk      # EAS에서 APK 빌드 (preview 프로필)
 npx expo prebuild --platform android --clean   # android/ 폴더를 다시 만든다
 ```

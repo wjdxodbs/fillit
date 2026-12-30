@@ -65,6 +65,7 @@ module.exports = {
         monochromeImage: "./assets/adaptive-monochrome.png",
         backgroundColor: LOGO_BACKGROUND,
       },
+      // 켜면 Android 13~15에서 시트를 닫으려고 누른 뒤로 가기에 앱이 닫힌다(react-native#58407). 고쳐진 RN으로 올린 뒤에 켠다
       predictiveBackGestureEnabled: false,
       package: "com.wjdxodbs.fillit",
       permissions: [
