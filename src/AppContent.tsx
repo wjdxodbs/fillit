@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { AppState, View } from "react-native";
+import { isRunningInExpoGo } from "expo";
 import { NavigationBar } from "expo-navigation-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -23,6 +24,8 @@ import { RootTabNavigator, linking } from "./navigation/RootTabNavigator";
 
 // 첫 화면이 준비될 때까지 스플래시를 둔다. NavigationContainer의 onReady에서 닫는다
 SplashScreen.preventAutoHideAsync();
+// Android의 기본값(400ms)이면 정원이 차오르는 앞부분이 사라지는 로고에 가린다. Expo Go에서는 쓸 수 없어 경고가 뜬다
+if (!isRunningInExpoGo()) SplashScreen.setOptions({ duration: 150 });
 
 type SheetHostProps = {
   /** 창이 덮을 앱 화면 */
