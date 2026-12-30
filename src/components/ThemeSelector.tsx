@@ -1,5 +1,5 @@
 import { StyleSheet, TouchableOpacity } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import Ionicons from "@react-native-vector-icons/ionicons";
 import { PRESSED_OPACITY } from "../constants/press";
 import { useSheetStore } from "../stores/sheetStore";
 import { useTheme } from "../stores/themeStore";

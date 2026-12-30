@@ -14,12 +14,11 @@ Boost Software License 1.0 (https://www.boost.org/LICENSE_1_0.txt)
 
 MIT License
 
-@expo/vector-icons
-Copyright (c) 2015 Joel Arvidsson
-Copyright (c) 2020 650 Industries
-
 @react-native-async-storage/async-storage
 Copyright (c) 2015-present, Facebook, Inc.
+
+@react-native-vector-icons/common, @react-native-vector-icons/ionicons
+Copyright (c) 2015 Joel Arvidsson
 
 @react-native/asset-utils, @react-native/js-polyfills, @react-native/normalize-colors, @react-native/virtualized-lists, flow-enums-runtime, Hermes, react, react-is, react-native, react-reconciler, Fresco, scheduler, use-sync-external-store
 Copyright (c) Meta Platforms, Inc. and affiliates.

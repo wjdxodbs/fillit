@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import Ionicons from "@react-native-vector-icons/ionicons";
 import { SkiaPictureView } from "@shopify/react-native-skia";
 import { LIST_PRESS_DELAY, PRESSED_OPACITY } from "../../constants/press";
 import { HOME_SIDE_MARGIN } from "../../hooks/useHomeLayout";

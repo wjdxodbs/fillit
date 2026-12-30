@@ -76,7 +76,7 @@ npx expo prebuild --platform android --clean   # android/ 폴더를 다시 만�
 함께 쓰는 훅과 함수:
 
 - [useTodayStr](src/hooks/useTodayStr.ts): 오늘 날짜 `YYYY-MM-DD`. 앱으로 돌아올 때와 자정에 바뀐다. 컴포넌트에서 `new Date()`로 오늘을 구하지 말고 이것을 쓴다.
-- [useJuaFont](src/hooks/useJuaFont.ts): 글꼴을 불러오고, 스타일에 쓸 `JUA_FONT`를 내보낸다. 먼저 그린 글자는 기본 글꼴로 남으므로 `AppContent`는 글꼴이 준비될 때까지 아무것도 그리지 않는다. 그동안은 스플래시가 덮는다.
+- [useJuaFont](src/hooks/useJuaFont.ts): 글꼴과 아이콘을 불러오고, 스타일에 쓸 `JUA_FONT`를 내보낸다. 먼저 그린 글자는 기본 글꼴로 남으므로 `AppContent`는 글꼴이 준비될 때까지 아무것도 그리지 않는다. 그동안은 스플래시가 덮는다.
 - [useSceneDate](src/hooks/useSceneDate.ts): 그림의 계절과 밤낮(`SceneDate`). 시트에서 그림을 그릴 때 쓴다.
 - [useReduceMotion](src/hooks/useReduceMotion.ts): 동작 줄이기 설정. 알기 전에는 `null`이다.
 - [dateUtils](src/utils/dateUtils.ts): `toDateStr`, `parseDateStr`, `fromDateStr`, `addDays`, `addMonths`(옮긴 달에 그 날짜가 없으면 말일로 한다), `getDaysBetween`(양 끝을 모두 센다), `formatNearDate`(올해면 연도를 뺀다).
@@ -123,7 +123,7 @@ const TAB_BAR_RESERVE = TAB_BAR_SPACE + 20;
 
 - 상태 관리에 Redux와 Context를 쓰지 말 것. Zustand store나 훅을 쓴다.
 - 유틸, 컴포넌트, 훅을 만들기 전에 같은 것이 있는지 먼저 찾는다.
-- 아이콘은 `import Ionicons from "@expo/vector-icons/Ionicons"`로 불러온다. 패키지 루트에서 불러오면 모든 아이콘 글꼴이 앱에 들어간다.
+- 아이콘은 `import Ionicons from "@react-native-vector-icons/ionicons"`로 불러온다. 글꼴은 `useJuaFont`가 미리 불러온다. 다른 아이콘 묶음을 더하면 그 글꼴도 거기에 넣는다.
 - `useMemo`, `useCallback`, `React.memo`를 미리 넣지 말 것. 무거운 계산, 테마로 만든 스타일, `React.memo`로 감싼 자식에게 넘기는 참조, effect나 다른 메모의 의존값, 목록의 항목에만 쓴다.
 - Android에서 배경색을 나중에 받는 뷰는 둥근 모서리를 잃을 수 있다. `collapsable={false}`를 준다(`SimpleCalendar`의 칸).
 - Android에서 둥근 뷰의 `boxShadow`는 네모로 그려질 수 있다. 작고 둥근 요소에 그림자를 넣으면 기기에서 확인한다.

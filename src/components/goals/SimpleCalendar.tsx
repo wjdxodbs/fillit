@@ -6,7 +6,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import Ionicons from "@react-native-vector-icons/ionicons";
 import { MAX_FONT_SCALE } from "../../constants/fontScale";
 import { PRESSED_OPACITY } from "../../constants/press";
 import {

@@ -7,7 +7,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import Ionicons from "@react-native-vector-icons/ionicons";
 import { SHEET_MAX_FONT_SCALE } from "../../constants/fontScale";
 import { SOIL_BUTTON_COLORS, tintNight } from "../../constants/gardenPalette";
 import { JUA_FONT } from "../../hooks/useJuaFont";

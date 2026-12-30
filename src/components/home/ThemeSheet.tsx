@@ -7,7 +7,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SkiaPictureView } from "@shopify/react-native-skia";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import Ionicons from "@react-native-vector-icons/ionicons";
 import {
   useSafeAreaFrame,
   useSafeAreaInsets,
