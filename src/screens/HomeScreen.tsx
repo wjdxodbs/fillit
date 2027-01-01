@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { HOME_SIDE_MARGIN, useHomeLayout } from "../hooks/useHomeLayout";
 import { useTodayStr } from "../hooks/useTodayStr";
 import { useTheme } from "../stores/themeStore";
+import { ErrorBoundary } from "../components/common/ErrorBoundary";
 import { GardenScene } from "../components/home/garden/GardenScene";
 import { FRAME_WIDTH } from "../components/home/garden/brush";
 import { MONTH_BAR_HEIGHT, MonthBar } from "../components/home/MonthBar";
@@ -44,17 +45,19 @@ export function HomeScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: skyColor }]}>
-      <GardenScene
-        progress={progress}
-        isDark={isDark}
-        scale={scale}
-        viewport={{
-          left: (frameWidth - frame.width) / 2 / scale,
-          top: FRAME_TOP - frameTop / scale,
-          width: frame.width / scale,
-          height: frame.height / scale,
-        }}
-      />
+      <ErrorBoundary>
+        <GardenScene
+          progress={progress}
+          isDark={isDark}
+          scale={scale}
+          viewport={{
+            left: (frameWidth - frame.width) / 2 / scale,
+            top: FRAME_TOP - frameTop / scale,
+            width: frame.width / scale,
+            height: frame.height / scale,
+          }}
+        />
+      </ErrorBoundary>
       <View
         style={[styles.overlay, { top: insets.top, width: contentWidth }]}
         pointerEvents="box-none"

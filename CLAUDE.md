@@ -65,7 +65,7 @@ npx expo prebuild --platform android --clean   # android/ 폴더를 다시 만�
 | [src/screens/](src/screens/) | 홈(`HomeScreen`)과 목표(`DatesListScreen`) |
 | [src/components/home/](src/components/home/) | 홈의 글자와 달 막대, 테마 시트, 앱 정보 시트. `garden/`은 정원 그림. 테마 시트를 여는 톱니 버튼은 `src/components/ThemeSelector.tsx`다 |
 | [src/components/goals/](src/components/goals/) | 목표 언덕, 목표 메뉴, 추가/수정 시트, 달력. `scene/`은 언덕과 밭 그림 |
-| [src/components/common/](src/components/common/) | `BottomSheet`(시트의 틀), `StaticPicture`(멈춘 Skia 그림), `Announcer`(스크린 리더에 알리는 문장) |
+| [src/components/common/](src/components/common/) | `BottomSheet`(시트의 틀), `StaticPicture`(멈춘 Skia 그림), `Announcer`(스크린 리더에 알리는 문장), `ErrorBoundary`(정원 그림을 준비하거나 첫 장면을 그리다 오류가 나면 그림만 뺀다. `requestAnimationFrame` 안의 오류는 잡지 못한다) |
 | [src/hooks/](src/hooks/), [src/stores/](src/stores/) | 목표 데이터는 `useSavedDates`, 테마와 열린 시트는 Zustand store |
 | [src/theme.ts](src/theme.ts), [src/constants/](src/constants/) | 테마 색, 그림의 색, 글자 크기 한도, 눌림 값, 라이선스 |
 | [src/utils/](src/utils/) | 저장, 알림, 날짜와 진행률 계산 |
