@@ -18,6 +18,13 @@ const SCHEDULE_BLOCK = `    try {
       android.util.Log.e("MainApplication", "scheduleNextMidnight failed", e)
     }
 `;
+/** 위젯이 없을 때 켠 앱은 자정 알람을 걸지 않으므로, 위젯을 처음 놓을 때 건다 */
+const getWidgetEnabledBlock = (androidPackage) => `    @Override
+    public void onEnabled(android.content.Context context) {
+        super.onEnabled(context);
+        ${androidPackage}.MidnightWidgetUpdateReceiver.scheduleNextMidnight(context);
+    }
+`;
 const NEW_INTENT_BLOCK = `  // 뒤에서 종료된 앱이 되살아날 때 처음 실행한 주소가 아니라 방금 누른 위젯의 주소를 읽게 한다
   override fun onNewIntent(intent: android.content.Intent) {
     setIntent(intent)
@@ -218,6 +225,32 @@ function withFillitReceiverFile(config) {
   ]);
 }
 
+/** 위젯 라이브러리가 만든 위젯 클래스마다, 처음 놓일 때 자정 알람을 거는 코드를 추가 */
+function withFillitWidgetProviders(config) {
+  return withDangerousMod(config, [
+    "android",
+    (config) => {
+      const androidPackage = config.android.package;
+      const widgetDir = path.join(
+        config.modRequest.platformProjectRoot,
+        "app/src/main/java",
+        ...androidPackage.split("."),
+        "widget",
+      );
+      for (const fileName of fs.readdirSync(widgetDir)) {
+        const filePath = path.join(widgetDir, fileName);
+        const contents = insertAfter(
+          fs.readFileSync(filePath, "utf8"),
+          "extends RNWidgetProvider {\n",
+          getWidgetEnabledBlock(androidPackage),
+        );
+        fs.writeFileSync(filePath, contents);
+      }
+      return config;
+    },
+  ]);
+}
+
 /** 자정 위젯 갱신, 위젯을 눌러 앱 열기, 화면과 확인 창의 모습에 필요한 네이티브 설정 */
 module.exports = (config) =>
   [
@@ -228,4 +261,5 @@ module.exports = (config) =>
     withFillitMainApplication,
     withFillitMainActivity,
     withFillitReceiverFile,
+    withFillitWidgetProviders,
   ].reduce((current, plugin) => plugin(current), config);

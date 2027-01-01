@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import com.reactnativeandroidwidget.RNWidgetJsCommunication
+import com.reactnativeandroidwidget.RNWidgetUtil
 import java.util.Calendar
 
 /**
@@ -16,6 +17,7 @@ import java.util.Calendar
 class MidnightWidgetUpdateReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (!hasWidgets(context)) return
         // 자정, 재부팅, 폰의 시간대나 시계를 바꿨을 때
         scheduleNextMidnight(context)
         if (isPhoneSideways(context)) {
@@ -40,10 +42,12 @@ class MidnightWidgetUpdateReceiver : BroadcastReceiver() {
 
         /**
          * 폰의 시간대로 다음 00:00:00에 알람을 스케줄합니다.
-         * 앱 시작 시 및 알람 수신 시 호출합니다.
+         * 앱 시작 시, 위젯을 처음 놓을 때, 알람 수신 시 호출합니다.
+         * 앱을 오래 열지 않으면 Android가 알람을 하루 한 번만 보내므로, 위젯이 없으면 목표 알림에 양보합니다.
          */
         @JvmStatic
         fun scheduleNextMidnight(context: Context) {
+            if (!hasWidgets(context)) return
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
             val nextMidnight = Calendar.getInstance().apply {
                 set(Calendar.HOUR_OF_DAY, 0)
@@ -68,6 +72,9 @@ class MidnightWidgetUpdateReceiver : BroadcastReceiver() {
                 alarmIntent(context, WINDOW_REQUEST_CODE),
             )
         }
+
+        private fun hasWidgets(context: Context): Boolean =
+            WIDGET_NAMES.any { RNWidgetUtil.getWidgetIds(context, it).isNotEmpty() }
 
         /**
          * 위젯 라이브러리는 지금 화면 방향의 크기로 그린다. 폰을 눕힌 채 그리면 세운 뒤에 오른쪽이 잘린다.

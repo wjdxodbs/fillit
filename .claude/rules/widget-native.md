@@ -61,7 +61,7 @@ paths:
 
 [withFillitNative.js](../../plugins/withFillitNative.js)가 prebuild 때 하는 일:
 
-- 자정 receiver를 등록하고, `MainApplication.onCreate`에 `scheduleNextMidnight()`를 넣는다. Kotlin 파일은 Android 패키지 경로에 복사한다.
+- 자정 receiver를 등록하고, `MainApplication.onCreate`와 위젯 클래스의 `onEnabled`(위젯을 처음 놓을 때)에 `scheduleNextMidnight()`를 넣는다. Kotlin 파일은 Android 패키지 경로에 복사한다.
 - `MainActivity`에 `onNewIntent`를 넣는다. 없으면 Android가 뒤에서 종료한 앱을 목표 위젯으로 열 때 목표 목록이 아니라 홈이 열린다.
 - 글자 크기나 창 크기가 바뀌어도 화면을 유지한다(`configChanges`).
   - 글자 크기를 바꾸면 React Native가 옛 크기로 글자를 재서 앱을 다시 켤 때까지 글자가 잘린다. 이 설정은 잘리는 범위를 다시 그린 글자로 줄일 뿐이다.
@@ -81,6 +81,7 @@ paths:
 
 [MidnightWidgetUpdateReceiver.kt](../../plugins/templates/MidnightWidgetUpdateReceiver.kt)가 폰의 시간대로 자정에 위젯을 다시 그리고 다음 자정을 예약한다. 재부팅했을 때와 시간대나 시계를 바꿨을 때도 실행된다.
 
+- 놓인 위젯이 없으면 알람을 걸지 않는다. 앱을 오래 열지 않으면 Android가 알람을 하루 한 번만 보내서, 자정 알람이 그 한 번을 쓰면 아침 9시 목표 알림이 다음 날로 밀린다. 위젯이 있는 앱에는 이 제한이 없다.
 - 정확한 알람 권한이 없으면 알람을 두 개 건다. 하나는 폰이 자는 동안에도 오지만 한 시간까지 늦고, 다른 하나는 폰을 쓰는 중이면 10분 안에 온다. 먼저 온 쪽이 둘 다 다음 자정으로 옮긴다.
 - 폰이 가로 방향이면 그리지 않고 15분마다 다시 시도한다(태블릿은 그대로 그린다). 라이브러리가 지금 방향의 크기로 그려, 세로로 돌리면 그림이 잘리기 때문이다.
 - Hermes는 앱 프로세스가 끝날 때까지 옛 시간대를 쓸 수 있다. 그래서 여행 직후에는 날짜가 옛 시간대를 따를 수 있다.
