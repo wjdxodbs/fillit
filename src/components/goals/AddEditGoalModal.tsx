@@ -38,6 +38,7 @@ import { formatNearDate, parseDateStr } from "../../utils/dateUtils";
 import { getGoalProgress } from "../../utils/goalProgress";
 import { offerNotifications } from "../../utils/notifications";
 import { writeGoalDraft } from "../../utils/savedDatesStorage";
+import { showNotice } from "../../utils/showNotice";
 import { announce } from "../common/Announcer";
 import { BottomSheet } from "../common/BottomSheet";
 import { HillBackdrop } from "./HillBackdrop";
@@ -56,9 +57,13 @@ const PLACEHOLDER_COLOR = "#c9ae8c";
 /** 하늘, 여백, 달력의 크기. ridgeTop은 창의 위에서 땅까지의 높이다 */
 const ROOMY = { ridgeTop: 136, contentTop: 20, gap: 10, rowHeight: 40 };
 const COMPACT = { ridgeTop: 86, contentTop: 13, gap: 7, rowHeight: 33 };
+/** 화면에 자리가 남으면 날짜 칸을 여기까지 키운다. 손가락으로 누르기 좋은 크기다 */
+const MAX_ROW_HEIGHT = 48;
 /** 목표 이름이 두 줄일 때 시스템 영역을 뺀 창의 높이 */
 const ROOMY_HEIGHT = 699;
 const COMPACT_HEIGHT = 566;
+/** 글씨 크기 배율이 1 커질 때 늘어나는 높이. 한도인 1.3배에서 이름이 세 줄이 되는 만큼에 맞췄다 */
+const TEXT_GROWTH = 180;
 
 const BOX_PADDING = 13;
 const BOX_BORDER = 1.5;
@@ -130,18 +135,20 @@ export function AddEditGoalModal({
   }, []);
 
   const availableHeight = height - insets.top - insets.bottom;
-  const isCompact = availableHeight < ROOMY_HEIGHT * fontScale;
+  const textGrowth = TEXT_GROWTH * (fontScale - 1);
+  const isCompact = availableHeight < ROOMY_HEIGHT + textGrowth;
   const size = isCompact ? COMPACT : ROOMY;
-  // 작은 화면에서도 남는 높이만큼 날짜를 누르기 쉽게 키운다
+  // 남는 높이만큼 날짜를 누르기 쉽게 키운다
   const spareRowHeight = Math.floor(
-    (availableHeight - COMPACT_HEIGHT * fontScale) / CALENDAR_WEEKS,
+    (availableHeight -
+      (isCompact ? COMPACT_HEIGHT : ROOMY_HEIGHT) -
+      textGrowth) /
+      CALENDAR_WEEKS,
   );
-  const rowHeight = isCompact
-    ? Math.min(
-        Math.max(COMPACT.rowHeight + spareRowHeight, COMPACT.rowHeight),
-        ROOMY.rowHeight,
-      )
-    : ROOMY.rowHeight;
+  const rowHeight = Math.min(
+    Math.max(size.rowHeight + spareRowHeight, size.rowHeight),
+    MAX_ROW_HEIGHT,
+  );
 
   // 칸보다 넓어진 글씨를 줄이는 일을 시스템에 맡기면 키우기 전보다 작아진다. 들어가는 만큼만 키운다
   const dateBoxWidth = (width - HOME_SIDE_MARGIN * 2 - size.gap) / 2;
@@ -264,7 +271,7 @@ export function AddEditGoalModal({
       });
     } catch {
       lockedRef.current = false;
-      Alert.alert(
+      showNotice(
         "목표를 저장하지 못했어요",
         "쓴 내용은 그대로 있어요. 잠시 뒤에 다시 저장해 주세요.",
       );

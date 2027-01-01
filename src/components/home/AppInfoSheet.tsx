@@ -14,7 +14,6 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { version } from "../../../package.json";
-import { SHEET_MAX_FONT_SCALE } from "../../constants/fontScale";
 import {
   DEEP_SOIL_COLORS,
   SIGN_COLORS,
@@ -71,18 +70,12 @@ function InfoRow({
   const content = (
     <>
       <View style={styles.rowTitle}>
-        <Text
-          maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-          style={styles.rowTitleText}
-        >
+        <Text style={styles.rowTitleText}>
           {title}
         </Text>
         {sign && (
           <View style={styles.sign}>
-            <Text
-              maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-              style={styles.signText}
-            >
+            <Text style={styles.signText}>
               {sign}
             </Text>
           </View>
@@ -96,9 +89,7 @@ function InfoRow({
           />
         )}
       </View>
-      <Text maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE} style={styles.rowText}>
-        {keepWords(text)}
-      </Text>
+      <Text style={styles.rowText}>{keepWords(text)}</Text>
     </>
   );
   const label = [title, sign, text].filter(Boolean).join(", ");
@@ -180,7 +171,6 @@ export function AppInfoSheet() {
           <Text
             ref={headingRef}
             accessibilityRole="header"
-            maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
             style={styles.title}
           >
             앱 정보
@@ -228,17 +218,11 @@ export function AppInfoSheet() {
             onPress={() => setShowsLicenses(!showsLicenses)}
           />
           {showsLicenses && (
-            <Text
-              maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-              style={styles.licenses}
-            >
+            <Text style={styles.licenses}>
               {LICENSE_TEXT}
             </Text>
           )}
-          <Text
-            maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-            style={styles.version}
-          >
+          <Text style={styles.version}>
             버전 {version}
           </Text>
         </ScrollView>
@@ -283,6 +267,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   rowTitleText: {
+    flexShrink: 1,
     fontSize: 16,
     fontFamily: JUA_FONT,
     color: SOIL_INK_COLORS.main,

@@ -49,6 +49,7 @@ import {
 import { fromDateStr, parseDateStr } from "../utils/dateUtils";
 import { readGoalDraft, writeGoalDraft } from "../utils/savedDatesStorage";
 import { getGoalProgress } from "../utils/goalProgress";
+import { showNotice } from "../utils/showNotice";
 import { getYearProgress } from "../utils/yearProgress";
 
 const ADD_BUTTON_SIZE = 48;
@@ -263,7 +264,7 @@ export function DatesListScreen() {
           style: "destructive",
           onPress: () =>
             startOver().catch(() =>
-              Alert.alert(
+              showNotice(
                 "새로 시작하지 못했어요",
                 "잠시 뒤에 다시 시도해 주세요.",
               ),
@@ -351,7 +352,7 @@ export function DatesListScreen() {
                 remove(item.id).then(
                   () => announce("목표를 삭제했어요"),
                   () =>
-                    Alert.alert(
+                    showNotice(
                       "목표를 삭제하지 못했어요",
                       "잠시 뒤에 다시 시도해 주세요.",
                     ),

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, BackHandler } from "react-native";
+import { BackHandler } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   requestWidgetUpdateById,
   type WidgetConfigurationScreenProps,
 } from "react-native-android-widget";
+import { showNotice } from "../utils/showNotice";
 import { readWidgetGoals, renderFillitWidget } from "./widget-task-handler";
 import {
   readWidgetConfig,
@@ -75,7 +76,7 @@ export function useWidgetConfiguration({ widgetInfo, setResult }: Props) {
         });
       }
       lockedRef.current = false;
-      Alert.alert("위젯을 설정하지 못했어요", "잠시 뒤에 다시 골라 주세요.");
+      showNotice("위젯을 설정하지 못했어요", "잠시 뒤에 다시 골라 주세요.");
       return;
     }
     setResult("ok");

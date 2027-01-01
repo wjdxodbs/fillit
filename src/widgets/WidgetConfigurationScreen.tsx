@@ -22,7 +22,7 @@ import {
   createBadgePicture,
   getSkyColor,
 } from "../components/goals/scene/hills";
-import { MAX_FONT_SCALE, SHEET_MAX_FONT_SCALE } from "../constants/fontScale";
+import { MAX_FONT_SCALE } from "../constants/fontScale";
 import {
   DEEP_SOIL_COLORS,
   RED_INK_COLOR,
@@ -101,10 +101,7 @@ function OptionCard({
           </View>
           <View style={styles.cardTexts}>
             <View style={styles.cardTitleRow}>
-              <Text
-                maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-                style={styles.cardTitle}
-              >
+              <Text style={styles.cardTitle}>
                 {keepWords(texts.title)}
               </Text>
               {isCurrent && (
@@ -115,10 +112,7 @@ function OptionCard({
                 </View>
               )}
             </View>
-            <Text
-              maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-              style={styles.cardDetail}
-            >
+            <Text style={styles.cardDetail}>
               {keepWords(detail)}
             </Text>
           </View>
@@ -233,10 +227,7 @@ function SetupScreen({
             contentContainerStyle={styles.list}
             showsVerticalScrollIndicator={false}
           >
-            <Text
-              maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
-              style={styles.sectionLabel}
-            >
+            <Text style={styles.sectionLabel}>
               올해
             </Text>
             <OptionCard
@@ -248,7 +239,6 @@ function SetupScreen({
               onPress={() => finishWith({ mode: "year" })}
             />
             <Text
-              maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
               style={[styles.sectionLabel, styles.goalLabel]}
             >
               목표
@@ -268,14 +258,12 @@ function SetupScreen({
               <View style={styles.empty}>
                 <StaticPicture style={BADGE_SIZE} picture={flagPicture} />
                 <Text
-                  maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
                   accessibilityLabel={emptyTexts.title}
                   style={styles.emptyTitle}
                 >
                   {keepWords(emptyTexts.title)}
                 </Text>
                 <Text
-                  maxFontSizeMultiplier={SHEET_MAX_FONT_SCALE}
                   textBreakStrategy="balanced"
                   accessibilityLabel={emptyTexts.detail}
                   style={styles.emptyText}
@@ -426,6 +414,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     marginTop: 12,
+    textAlign: "center",
     fontSize: 20,
     fontFamily: JUA_FONT,
     color: SOIL_INK_COLORS.main,

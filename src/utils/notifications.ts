@@ -5,6 +5,7 @@ import { AndroidImportance } from "expo-notifications";
 import type { SavedDate } from "../types";
 import { parseDateStr } from "./dateUtils";
 import { hasBrokenDates } from "./goalProgress";
+import { showNotice } from "./showNotice";
 
 const GOAL_CHANNEL_ID = "goal-reminders";
 const REMINDER_HOUR = 9;
@@ -81,7 +82,7 @@ export async function showNotificationSettings(): Promise<void> {
     }
     await Linking.openSettings();
   } catch {
-    Alert.alert(
+    showNotice(
       "설정을 열지 못했어요",
       "폰의 설정에서 Fillit의 알림을 켜 주세요.",
     );

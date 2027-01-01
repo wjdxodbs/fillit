@@ -83,6 +83,7 @@ npx expo prebuild --platform android --clean   # android/ 폴더를 다시 만�
 - [dateUtils](src/utils/dateUtils.ts): `toDateStr`, `parseDateStr`, `fromDateStr`, `addDays`, `addMonths`(옮긴 달에 그 날짜가 없으면 말일로 한다), `getDaysBetween`(양 끝을 모두 센다), `formatNearDate`(올해면 연도를 뺀다).
 - `parseDateStr`의 `month`는 **0부터** 센다. `new Date(year, month, day)`에 그대로 넘긴다.
 - [yearProgress](src/utils/yearProgress.ts), [goalProgress](src/utils/goalProgress.ts): 앱과 위젯이 함께 쓰는 진행률. 퍼센트를 내림해서, 올해는 12월 31일에만, 목표는 목표일부터 100%가 된다. 올해는 소수 한 자리까지 쓴다.
+- [showNotice](src/utils/showNotice.ts): 실패했을 때처럼 알리기만 하는 창. `Alert.alert`에 버튼을 넘기지 않으면 Android가 영어 `OK`를 넣는다.
 - [announce](src/components/common/Announcer.tsx): 화면에 글자로 나타나지 않는 변화를 스크린 리더에 알린다. `AccessibilityInfo.announceForAccessibility`를 직접 쓰지 말 것. Android 16부터 스크린 리더가 무시할 수 있다.
 - [keepWords](src/utils/keepWords.ts): 여러 줄이 될 수 있는 한글을 띄어쓰기에서만 줄바꿈하게 한다. 보이지 않는 글자를 넣으므로 스크린 리더에는 원래 글자를 `accessibilityLabel`로 준다.
 
@@ -105,8 +106,8 @@ const TAB_BAR_RESERVE = TAB_BAR_SPACE + 20;
 - Jua에 없는 글자(드문 음절, 한자, 이모지)는 기본 글꼴로 나온다.
 - 큰 글자 설정의 한도는 [fontScale.ts](src/constants/fontScale.ts)에 있다. 위젯 밖에서는 다음처럼 쓴다.
   - `MAX_FONT_SCALE`: 큰 숫자, 홈, 탭 바, 달력, 추가/수정 시트와 위젯 설정 화면의 제목
-  - `SHEET_MAX_FONT_SCALE`: 시트와 위젯 설정 화면의 나머지 글자
-  - 말풍선처럼 그림에 맞춘 글자는 커지지 않게 하고(`maxFontSizeMultiplier={1}`), 목표 화면의 나머지 글자에는 한도를 두지 않는다.
+  - `SHEET_MAX_FONT_SCALE`: 시트의 나머지 글자와 `SoilButton`
+  - 말풍선처럼 그림에 맞춘 글자는 커지지 않게 하고(`maxFontSizeMultiplier={1}`), 줄이 바뀌고 스크롤되는 글(목표 화면, 앱 정보, 위젯 설정 화면의 나머지 글자)에는 한도를 두지 않는다.
 - Android에서 `maxFontSizeMultiplier`는 `lineHeight`가 커지는 것을 막지 못한다. `lineHeight`가 있는 글자는 다음처럼 한다.
   - 커지면 안 되면 `allowFontScaling={false}`를 쓴다.
   - 한도까지 커져도 되면, 글자 크기 설정이 한도를 넘을 때 `lineHeight`를 뺀다(목표 시트의 `naturalLine`).
